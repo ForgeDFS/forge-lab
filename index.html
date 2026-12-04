@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="a648987c9040"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="53acacee653b"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -828,6 +828,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
       <label class="check sdonly"><input type="checkbox" id="nbaTop3"> Captains from FORGE's 3 most likely top scorers only (old default). Unchecked = default: 5 likeliest top scorers, max 4 lineups each (backtest 37 slates: +4.1% vs -10.6%)</label>
       <label class="check clonly"><input type="checkbox" id="nbaStack"> Game stack: 3+ players from one of the 3 highest-total close games (spread 7 or less)</label>
       <label class="check clonly"><input type="checkbox" id="nbaBlow"> At most 1 player from likely blowouts (spread 9+)</label>
+      <label class="check clonly"><input type="checkbox" id="nbaLegacy"> <b>Previous build (experimental)</b>: CH80-SEFLOOR with the shape, ceiling and ownership rules below instead of FORGE's default NBA-CLASSIC-A15-PROJ. Logged as experimental.</label>
       <label class="check clonly"><input type="checkbox" id="nbaShape" checked> Winning shape on 4+ game slates: 3+ cheap (&le; $4.5K) and 2+ studs (&ge; $9K) per lineup; 2-3 game slates build balanced <small class="note">(NBA-SHAPE 11/18: walk-forward on your contest mix +127% vs +103%, profitable 57% of nights vs 33%; relaxes to 2+1 when a slate cannot fit it)</small></label>
       <p class="note">Both rules start off (FORGE's NBA default since 10/22: highest projection, no forced stack). On the only graded night so far (10/21 main slate) projection-only lineups returned +335% vs +45% with the forced stack. One night is thin: all four rules are graded every night.</p>
       <label class="check clonly" id="nbaVaryBox" hidden><input type="checkbox" id="nbaVary" checked> <span id="nbaVaryLab">Fresh set every press: projections jittered 5% each time, so you and a friend (or two contests) get different lineups. Tested on 7 past nights: 5 of 5 draws profitable, average +68% vs +47% for the exact set; two presses share about 1 of 20 lineups.</span></label>
@@ -2116,7 +2117,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     for (const l of U2) { if (out.length >= need - used0.size) break; if (!used.has(sdKey(l))) { used.add(sdKey(l)); out.push(l); } }
     return out;
   }
-  // (2026-11-19, D-2026-11-19-beats-default; NFL-SD-3) FORGE Pick = CHALK10: MIX4's lineups for a contest, then MIX4 / 3-different candidates, first
+  // (A-0016: NFL-SD-A15-S1 = CHALK10-QB35-S25-COWN8-NOKD, SD1 off) (2026-11-19, D-2026-11-19-beats-default; NFL-SD-3) FORGE Pick = CHALK10: MIX4's lineups for a contest, then MIX4 / 3-different candidates, first
   // max(3n, 20), re-ordered by position - 10 x z(log projected lineup ownership); single entry unchanged (stack method #1). Same as run_showdown chalk_build.
   function chalkOrder(base, pool, n) {
     const O = Object.fromEntries(D.players.map(p => [p.name, [p.own_flex, p.own_cpt]]));
@@ -2129,22 +2130,28 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     // (2026-11-19 NFL-SD-3-CAPS-40, same as FORGE's entered build) at most 35% of lineups with a QB captain and 25% with a 5-1 team split; the wider pool fills in
     const P = Object.fromEntries(D.players.map(p => [p.name, p])), mq = Math.floor(0.35 * n), ms = Math.floor(0.25 * n), out = [], used = new Set(); let nq = 0, ns = 0;
     const ok = new Set(order.map(sdKey));
+    // (A-0016, NFL-SD-A15-S1 = run_showdown chalk_build COWN8-NOKD) captains only from the 8 players with the highest forecast ownership
+    // (own_cpt + own_flex), never a K or DST captain; same order of checks as the server build. SD1 floors are not used (off since 2026-12-03).
+    const TOPC = new Set(D.players.filter(p => p.own_flex != null || p.own_cpt != null).sort((a, b) => ((+b.own_cpt || 0) + (+b.own_flex || 0)) - ((+a.own_cpt || 0) + (+a.own_flex || 0))).slice(0, 8).map(p => p.name));
+    const capOk = l => TOPC.has(l.cpt) && !(P[l.cpt] && ['K', 'DST'].includes(P[l.cpt].pos));
     for (const l of order.concat(seq.filter(x => !ok.has(sdKey(x))))) {
       const k = sdKey(l); if (used.has(k)) continue;
+      if (!capOk(l)) continue;
       const ct = P[l.cpt] && P[l.cpt].team, sp = 1 + [...l.flex].filter(f => P[f] && P[f].team === ct).length, iss = sp === 1 || sp === 5, isq = !!(P[l.cpt] && P[l.cpt].pos === 'QB');
       if ((iss && ns >= ms) || (isq && nq >= mq)) continue;
       out.push(l); used.add(k); ns += iss; nq += isq; if (out.length === n) return out;
     }
-    for (const l of order) { if (out.length >= n) break; if (!used.has(sdKey(l))) { out.push(l); used.add(sdKey(l)); } }   // never short
+    for (const l of order.filter(capOk).concat(order)) { if (out.length >= n) break; if (!used.has(sdKey(l))) { out.push(l); used.add(sdKey(l)); } }   // never short; captain rule kept first (as the server)
     return out;
   }
-  async function finishMix(P20, se, mini, st, msg, chalked) {
-    if (!chalked) { const sz = parseSizes($('#bEntries').value), mn = Math.max(5, ...sz.filter(x => x > 1 && x < 20)), pool = P20.concat(mini);
-      const P20c = chalkOrder(P20, mini, Math.min(20, P20.length)), miniC = chalkOrder(mini.slice(0, mn), pool, mn); P20 = P20c; mini = miniC.concat(mini.filter(l => !miniC.some(x => sdKey(x) === sdKey(l)))); }
+  async function finishMix(P20, se, mini, st, msg, chalked, extra) {
+    // (A-0017) candidate pool in the server's order (run_showdown chalk_build: MIX4 set + 3-different #1-30 + 1-different #1-15 + simulator list); was 3-different only
+    if (!chalked) { const sz = parseSizes($('#bEntries').value), mn = Math.max(5, ...sz.filter(x => x > 1 && x < 20)), X = extra || [], pool = P20.concat(mini, X);
+      const P20c = chalkOrder(P20, mini.concat(X), Math.min(20, P20.length)), miniC = chalkOrder(mini.slice(0, mn), pool, mn); P20 = P20c; mini = miniC.concat(mini.filter(l => !miniC.some(x => sdKey(x) === sdKey(l)))); }
     const need = Math.max(...parseSizes($('#bEntries').value)); let ext = [];
     if (need > P20.length) { st.textContent = 'Building the extra lineups…'; ext = await mixExt(new Set(P20.map(sdKey)), need); }
     builder.raw = P20.concat(ext); builder.resultMethod = 'mix4'; builder.mix = { se, mini, ext };
-    const tot = applyPlan(builder.mix); st.className = 'status'; st.textContent = `Forged ${builder.result.length} different lineup${builder.result.length === 1 ? '' : 's'}. ${builder.result.length > 20 ? `#21-${builder.result.length} come from the 2-different list (best of 5 ways tested to 150). ` : ''}${msg}` + (D.owner ? '' : ' Every press makes a fresh set (2% projection variety, tested) so friends don\'t split prizes: enter this set before pressing Forge again.');
+    const tot = applyPlan(builder.mix); st.className = 'status'; st.textContent = (String(D.slate.sport || 'NFL').toUpperCase() === 'NFL' ? (chalked ? 'NFL-SD-A15-S1 (CHALK10-QB35-S25-COWN8-NOKD, SD1 off; FORGE server set) · ' : 'NFL-SD-A15-S1 rules, browser build (not the server set) · ') : '') + `Forged ${builder.result.length} different lineup${builder.result.length === 1 ? '' : 's'}. ${builder.result.length > 20 ? `#21-${builder.result.length} come from the 2-different list (best of 5 ways tested to 150). ` : ''}${msg}` + (D.owner ? '' : ' Every press makes a fresh set (2% projection variety, tested) so friends don\'t split prizes: enter this set before pressing Forge again.');
     FLT.mine = mkF(); $('#bOut').hidden = false; renderMine();
   }
   // (2026-10-29 SD jitter test, docs/FORGE_SD_RESEARCH_2026-10-29.md s10) friends' FORGE Pick: projections x (1 + 2% noise) for the 3-different
@@ -2182,8 +2189,8 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       outs.push(got); }
     const P20 = []; for (let r = 0; r < 5; r++) outs.forEach(o => { if (o[r]) P20.push(o[r]); });
     if (!P20.length) { st.className = 'status err'; st.textContent = 'No legal lineup fits these rules. Loosen a lock, the salary floor or the punt limit.'; return; }
-    await finishMix(P20, U3[0] || H[0], U3, st, `FORGE Pick: simulator top 5 + 3-different #1-5 & #11-15 + 1-different #1-5${H.length ? '' : '; no simulation for this game yet, so 3-different #16-20 stand in for the simulator picks'}. ${((performance.now() - t0) / 1000).toFixed(1)} s`);
-    logBuild('showdown', { method: 'mix4', n: 20, got: P20.length, ev_picks: Math.min(5, Math.max(0, H.length - 5)), locks: [...builder.lock], outs: [...builder.out], cpt_pool: [...builder.cpt], recipe: builder.recipe,
+    await finishMix(P20, U3[0] || H[0], U3, st, `FORGE Pick (built in this browser: same rules as NFL-SD-A15-S1, but the browser's own smaller simulation picks 5 of the 20, so it is not FORGE's server set): simulator top 5 + 3-different #1-5 & #11-15 + 1-different #1-5${H.length ? '' : '; no simulation for this game yet, so 3-different #16-20 stand in for the simulator picks'}. ${((performance.now() - t0) / 1000).toFixed(1)} s`, false, U1.concat(H));
+    logBuild('showdown', { method: 'mix4', config: String(D.slate.sport || 'NFL').toUpperCase() === 'NFL' ? 'NFL-SD-A15-S1-BROWSER' : null, jitter: !D.owner, n: 20, got: P20.length, ev_picks: Math.min(5, Math.max(0, H.length - 5)), locks: [...builder.lock], outs: [...builder.out], cpt_pool: [...builder.cpt], recipe: builder.recipe,
       edits: Object.fromEntries(D.players.filter(p => builder.proj[p.name] != null && Math.abs(builder.proj[p.name] - p.proj) > 0.005).map(p => [p.name, builder.proj[p.name]])) }, P20.map(l => ({ cpt: l.cpt, flex: l.flex })));
   }
   // (2026-10-22, FORGE: "would it build the lineups we are actually entering?") on an entered (final) slate the Builder starts from the projections
@@ -3325,7 +3332,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     $$('#nbaTable tbody input[type=checkbox]').forEach(cb => cb.onchange = () => { cb.checked ? (NB.out.add(cb.dataset.n), NB.lock.delete(cb.dataset.n)) : NB.out.delete(cb.dataset.n); renderNBABuild(); });
   }
   $('#nbaUniq').addEventListener('input', () => { $('#nbaUniq').dataset.touched = '1'; });
-  $('#nbaRun').addEventListener('click', async () => { $('#nbaN').value = Math.max(...parseSizes($('#nbaEntries').value)); await nbaBuild(); nbaPlan(); });
+  $('#nbaRun').addEventListener('click', async () => { $('#nbaN').value = Math.max(...parseSizes($('#nbaEntries').value)); try { await nbaBuild(); } catch (e) { NB.result = null; const st = $('#nbaStatus'); st.className = 'status err'; st.textContent = 'Build stopped: ' + e.message; return; } nbaPlan(); });
   function nbaPlan() {     // (2026-10-29 NBA-EXTEND) biggest contest #1-n, smaller contests #1-k again, single entry #1
     const L = NB.result || [], el = $('#nbaPlan'); if (!el) return; if (!L.length) { el.innerHTML = ''; return; }
     const k = c => c.lu.map(p => p.name).join('|'), plan = entryPlan(parseSizes($('#nbaEntries').value), L, null, true);
@@ -3353,33 +3360,70 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       : st.slice().sort((a, b) => b.p6x / Math.max(b.own_fc, 0.1) - a.p6x / Math.max(a.own_fc, 0.1));
     return { k: cfg.k, studs: R };
   }
-  let NBSHAPE;
+  let NBSHAPE, FDEF;   // FDEF: site/forge_defaults.json (A-0016 operational default per format)
   async function nbaBuild() {
     const st = $('#nbaStatus'), t0 = performance.now(); st.className = 'status'; st.textContent = 'Building…';
     let g; try { g = await glpk(); } catch (e) { st.className = 'status err'; st.textContent = 'The optimizer could not load: ' + e.message; return; }
-    const N = Math.max(1, Math.min(150, parseInt($('#nbaN').value) || 20)), uniq = (D.slate.kind === 'nba_classic' && !$('#nbaUniq').dataset.touched && new Set(D.players.map(p => p.game)).size >= 5) ? 1 : Math.max(1, Math.min(6, parseInt($('#nbaUniq').value) || 2)) /* (2026-10-29 NBA-SIZE-S1) 5+ game Classic slates: 1 different */, capP = Math.max(1, Math.ceil(N * Math.min(100, Math.max(10, parseFloat($('#nbaExp').value) || 100)) / 100));
+    const N = Math.max(1, Math.min(150, parseInt($('#nbaN').value) || 20)); let uniq = (D.slate.kind === 'nba_classic' && !$('#nbaUniq').dataset.touched && new Set(D.players.map(p => p.game)).size >= 5) ? 1 : Math.max(1, Math.min(6, parseInt($('#nbaUniq').value) || 2)) /* (2026-10-29 NBA-SIZE-S1) 5+ game Classic slates: 1 different */, capP = Math.max(1, Math.ceil(N * Math.min(100, Math.max(10, parseFloat($('#nbaExp').value) || 100)) / 100));
     NB.vz = null; if (VARY_S && !D.owner && D.slate.kind === 'nba_classic' && $('#nbaVary').checked && +($('#nbaN').value || 0) > 1) {   /* (2026-11-04 audit A10) owner: no jitter -- the same data always gives the same set, so re-running after an update only changes what the update changes */   // (2026-10-31, FORGE) lineup #1 is always FORGE's exact #1 (built unjittered below); #2-n get the fresh 5% draw
       NB.vz = {}; D.players.forEach(p => NB.vz[p.name] = Math.max(0.2, 1 + VARY_S * gauss())); }   // fresh draw every press
     if (D.slate.kind === 'nba_showdown') return nbaShowdown(g, st, t0, N, uniq, capP);
     if (String(D.slate.kind).includes('tiers')) return buildTiers(st, t0, N, uniq, capP);
+    // (A-0016) NBA Classic operational default from site/forge_defaults.json: NBA-CLASSIC-A15-PROJ = frozen A0010 projections (a15_* fields, written by
+    // tools/nba_a15_export.py) + PROJ (max expected points, 2+ different). It refuses when its inputs are missing or stale -- it never falls back to
+    // other projections or rules. The previous build (CH80-SEFLOOR shape/ceiling/ownership rules) runs only when the 'previous build (experimental)' box is ticked.
+    if (FDEF === undefined) { try { FDEF = await getJSON('forge_defaults'); } catch (e) { FDEF = null; } }
+    const FD = FDEF && FDEF.nba_classic, LEG = !!($('#nbaLegacy') && $('#nbaLegacy').checked), A15 = D.slate.kind === 'nba_classic' && !LEG;
+    if (A15) { const a = D.slate.a15, why = !FD ? "FORGE's defaults file did not load" : FD.id !== 'NBA-CLASSIC-A15-PROJ' ? 'unknown default ' + FD.id : !a ? 'this slate has no A15 projections yet' : a.error ? 'A15 projections failed: ' + a.error : a.bundle_sha !== FD.bundle_sha ? 'model bundle hash differs from the default' : a.slate_built_utc !== D.slate.built_utc ? `slate data was rebuilt (${D.slate.built_utc}) after the A15 projections (${a.slate_built_utc})` : (a.slate_status_utc || null) !== (D.slate.status_refreshed_utc || null) ? `player statuses changed (${D.slate.status_refreshed_utc}) after the A15 projections` : null;
+      if (why) { st.className = 'status err'; st.textContent = `FORGE's NBA Classic default ${FD ? FD.id + ' ' + FD.version : ''} can't run: ${why}. Nothing was built; no other projections or rules are used.`; return; }
+      if (!$('#nbaUniq').dataset.touched) uniq = (FD.shape && FD.shape.uniq) || 2; }
+    const PJ = p => (NB.proj[p.name] != null ? NB.proj[p.name] : (A15 ? p.a15_xp : p.proj)), QJ = p => { const v = PJ(p); return v == null ? null : v * ((NB.vz && NB.vz[p.name]) || 1); };
     // (2026-11-18) L05 ownership penalty in the SITE builder too (it existed only in tools/nba_fill_entries.py since D-2026-11-12-l05): score = projection - 0.05 x ownership forecast
     if (NBSHAPE === undefined) { try { NBSHAPE = await getJSON('nba_shape'); } catch (e) { NBSHAPE = null; } }
-    const LAM = new Set(D.players.map(p => p.game)).size <= 3 ? 0.05 : (NBSHAPE && NBSHAPE.lam != null ? +NBSHAPE.lam : 0.05), OP = p => (D.slate.kind === 'nba_classic' && p.own_fc != null) ? LAM * p.own_fc : 0;
+    const NBS = A15 ? FD.shape : NBSHAPE;   // (A-0016) the default's own settings; the nightly nba_shape.json belongs to the previous build
+    const LAM = (NBS && NBS.lam_all != null) ? +NBS.lam_all : new Set(D.players.map(p => p.game)).size <= 3 ? 0.05 : (NBS && NBS.lam != null ? +NBS.lam : 0.05), OP = p => (D.slate.kind === 'nba_classic' && p.own_fc != null) ? LAM * p.own_fc : 0;
     // (2026-11-18 NBA-CEIL2, FORGE: 'it takes 375-400 to win') on 4+ game slates each player is scored halfway to his simulator ceiling (85th pct): +315% vs +107% on 23 big slates
-    const CW = (D.slate.kind === 'nba_classic' && new Set(D.players.map(p => p.game)).size >= 4) ? (NBSHAPE && NBSHAPE.ceil_w != null ? +NBSHAPE.ceil_w : 0.5) : 0, CK = (NBSHAPE && NBSHAPE.cheap_ceil_k != null) ? +NBSHAPE.cheap_ceil_k : 1, UP = p => (CW && p.ceil != null && p.proj != null) ? CW * ((p.sal != null && +p.sal <= 4500) ? CK : 1) * (p.ceil - p.proj) : 0;   /* (2026-11-21 D-2026-11-21-ch80) cheap players' ceiling distance x cheap_ceil_k, same as tools/nba_fill_live.py */
-    const P = D.players.map((p, i) => ({ ...p, i, q: QJ(p) == null ? null : QJ(p) - OP(p) + UP(p), q0: PJ(p) == null ? null : PJ(p) - OP(p) + UP(p), f1: PJ(p) == null ? null : PJ(p) + ((NBSHAPE && NBSHAPE.se_floor_w) ? +NBSHAPE.se_floor_w : 0) * ((p.floor != null ? +p.floor : PJ(p)) - PJ(p)) })).filter(p => p.proj != null && !NB.out.has(p.name) && !NBOUT(p)), GL = D.game_lines || {};
+    const CW = (D.slate.kind === 'nba_classic' && new Set(D.players.map(p => p.game)).size >= 4) ? (NBS && NBS.ceil_w != null ? +NBS.ceil_w : 0.5) : 0, CK = (NBS && NBS.cheap_ceil_k != null) ? +NBS.cheap_ceil_k : 1, UP = p => (CW && p.ceil != null && p.proj != null) ? CW * ((p.sal != null && +p.sal <= 4500) ? CK : 1) * (p.ceil - p.proj) : 0;   /* (2026-11-21 D-2026-11-21-ch80) cheap players' ceiling distance x cheap_ceil_k, same as tools/nba_fill_live.py */
+    const P = D.players.map((p, i) => ({ ...p, i, q: QJ(p) == null ? null : QJ(p) - OP(p) + UP(p), q0: PJ(p) == null ? null : PJ(p) - OP(p) + UP(p), f1: PJ(p) == null ? null : PJ(p) + ((NBS && NBS.se_floor_w) ? +NBS.se_floor_w : 0) * ((p.floor != null ? +p.floor : PJ(p)) - PJ(p)) })).filter(p => (A15 ? p.a15_pool === true : p.proj != null) && !NB.out.has(p.name) && !NBOUT(p)), GL = D.game_lines || {};
     const stackG = $('#nbaStack').checked ? Object.entries(GL).filter(([k, v]) => v.home_spread != null && Math.abs(v.home_spread) <= 7).sort((a, b) => (b[1].total || 0) - (a[1].total || 0)).slice(0, 3).map(x => x[0]) : [];
     const blowG = $('#nbaBlow').checked ? Object.entries(GL).filter(([k, v]) => v.home_spread != null && Math.abs(v.home_spread) >= 9).map(x => x[0]) : [];
     const games = [...new Set(P.map(p => p.game))], xv = (p, s) => `x${p.i}_${s}`, el = (p, s) => NEL[s].some(z => p.pos.split('/').includes(z));
     const B = (lo, hi) => lo === hi ? { type: g.GLP_FX, lb: lo, ub: hi } : hi == null ? { type: g.GLP_LO, lb: lo, ub: 0 } : lo == null ? { type: g.GLP_UP, lb: 0, ub: hi } : { type: g.GLP_DB, lb: lo, ub: hi };
-    const chosen = [], cnt = {}; let FL = false;   // FL: lineup #1 floor solve (SEFLOOR)
+    const chosen = [], cnt = {}; let FL = false; NB.ties = [];   // FL: lineup #1 floor solve (SEFLOOR)
     // (2026-11-18 NBA-SHAPE) winning shape: 3+ cheap and 2+ studs; if no legal lineup fits, 2+1, then none (shown in the status line)
     if (NBSHAPE === undefined) { try { NBSHAPE = await getJSON('nba_shape'); } catch (e) { NBSHAPE = null; } }   // nightly self-check (tools/nba_shape_pick.py)
-    const SC0 = NBSHAPE && NBSHAPE.cheap != null ? [NBSHAPE.cheap, NBSHAPE.studs] : [3, 2];
+    const SC0 = NBS && NBS.cheap != null ? [NBS.cheap, NBS.studs] : [3, 2];
     // (2026-11-18 NBA-WINNERS-ALL) the shape applies on 4+ game slates only: on 2-3 game slates winners are balanced (fewer cheap/studs, more mid) and the plain L05 build made +55% vs +0.6%
     const SMALL = new Set(D.players.map(p => p.game)).size <= 3;
     const SHAPES = (D.slate.kind === 'nba_classic' && !SMALL && $('#nbaShape') && $('#nbaShape').checked) ? (SC0[0] + SC0[1] ? [SC0, [2, 1], null] : [null]) : [null]; let SHP = SHAPES[0], shapeUsed = SHP;
+    // (A-0017) A15 default: the server's player-level model (one variable per player; DK slots by Hall's condition over the 7 non-UTIL slots,
+    // exact for 8 players into 8 slots) -- same model as nba_a15/strategies._core, far smaller than the slot-level model; slots assigned after.
+    const solveA15 = async (force) => {
+      const Y = P.map(p => ({ p, name: 'y' + p.i, c: Math.round(100 * (chosen.length ? p.q : p.q0)) })), sub = [], row = (name, vars, lo, hi) => { if (vars.length) sub.push({ name, vars, bnds: B(lo, hi) }); };
+      row('n8', Y.map(v => ({ name: v.name, coef: 1 })), 8, 8);
+      const S7 = NSLOT.slice(0, 7);
+      for (let m = 1; m < 128; m++) { const S = S7.filter((_, k) => m >> k & 1); row('h' + m, Y.filter(v => S.some(s => el(v.p, s))).map(v => ({ name: v.name, coef: 1 })), S.length, null); }
+      row('sal', Y.map(v => ({ name: v.name, coef: v.p.sal })), null, 50000);
+      games.forEach((gm, j) => row('gx' + j, Y.filter(v => v.p.game === gm).map(v => ({ name: v.name, coef: 1 })), null, 7));
+      Y.forEach(v => { const fx = NB.lock.has(v.p.name) || v.p.i === force; if (fx) row('L' + v.p.i, [{ name: v.name, coef: 1 }], 1, 1); else if ((cnt[v.p.i] || 0) >= capP) row('X' + v.p.i, [{ name: v.name, coef: 1 }], null, 0); });
+      chosen.forEach((c, j) => row('u' + j, Y.filter(v => c.ids.has(v.p.i)).map(v => ({ name: v.name, coef: 1 })), null, 8 - uniq));
+      const run = async (S) => { const r = await Promise.resolve(g.solve({ name: 'nba', objective: { direction: g.GLP_MAX, name: 'obj', vars: Y.map(v => ({ name: v.name, coef: v.c })) }, subjectTo: S, binaries: Y.map(v => v.name) }, { msglev: g.GLP_MSG_OFF, presol: true }));
+        if (!r || !r.result || (r.result.status !== g.GLP_OPT && r.result.status !== g.GLP_FEAS)) return null;
+        const pick = Y.filter(v => r.result.vars[v.name] > 0.5); return pick.length === 8 ? { pick, opt: r.result.status === g.GLP_OPT } : null; };
+      const r0 = await run(sub); if (!r0) return null;
+      if (!r0.opt) throw new Error('the optimizer stopped before proving the best lineup; nothing was built');
+      const tot = L => L.reduce((t, v) => t + v.c, 0), ids = L => L.map(v => +v.p.id).sort((a, b) => a - b), found = [r0.pick]; let T = tot(r0.pick);
+      for (;;) { const S = [...sub, { name: 'tbT', vars: Y.map(v => ({ name: v.name, coef: v.c })), bnds: B(T - 0.5, null) }, ...found.map((f, j) => ({ name: 'tbN' + j, vars: f.map(v => ({ name: v.name, coef: 1 })), bnds: B(null, 7) }))];
+        const r1 = await run(S); if (!r1) break;
+        if (!r1.opt) throw new Error('the optimizer stopped before finishing the tie check; nothing was built');
+        const t1 = tot(r1.pick); if (t1 < T) throw new Error('tie enumeration went below the best total'); found.push(r1.pick); T = Math.max(T, t1);
+        if (found.filter(f => tot(f) === T).length > 400) throw new Error('more than 400 exactly tied lineups; nothing was built'); }
+      const ties = found.filter(f => tot(f) === T), lex = (a, b) => { for (let k = 0; k < 8; k++) if (a[k] !== b[k]) return a[k] - b[k]; return 0; };
+      const best = ties.reduce((m, t) => lex(ids(t), ids(m)) < 0 ? t : m); NB.ties = (NB.ties || []).concat(ties.length);
+      const lu = nbaFlex(best.map(v => v.p)); if (!lu || lu.length !== 8 || lu.some(x => !x)) throw new Error('no DraftKings slot assignment for the chosen lineup; nothing was built');
+      return lu; };
     const solve0 = async (force) => {
+      if (A15 && !FL && !stackG.length && !blowG.length && !SHP) return solveA15(force);
       const V = [], sub = [], row = (name, vars, lo, hi) => { if (vars.length) sub.push({ name, vars, bnds: B(lo, hi) }); };
       P.forEach(p => NSLOT.forEach(s => { if (el(p, s)) V.push({ p, s, name: xv(p, s) }); }));
       NSLOT.forEach(s => row('s' + s, V.filter(v => v.s === s).map(v => ({ name: v.name, coef: 1 })), 1, 1));
@@ -3391,15 +3435,31 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       if (yv.length) row('sty', yv.map(y => ({ name: y, coef: 1 })), 1, null);
       if (!FL) chosen.forEach((c, j) => row('u' + j, V.filter(v => c.ids.has(v.p.i)).map(v => ({ name: v.name, coef: 1 })), null, 8 - uniq));
       if (SHP) { row('cheap', V.filter(v => v.p.sal <= 4500).map(v => ({ name: v.name, coef: 1 })), SHP[0], null); row('studs', V.filter(v => v.p.sal >= 9000).map(v => ({ name: v.name, coef: 1 })), SHP[1], null); }
-      const lp = { name: 'nba', objective: { direction: g.GLP_MAX, name: 'obj', vars: V.map(v => ({ name: v.name, coef: FL ? v.p.f1 : (chosen.length ? v.p.q : v.p.q0) })) }, subjectTo: sub, binaries: [...V.map(v => v.name), ...yv] };
-      const r = await Promise.resolve(g.solve(lp, { msglev: g.GLP_MSG_OFF, presol: true }));
-      if (!r || !r.result || (r.result.status !== g.GLP_OPT && r.result.status !== g.GLP_FEAS)) return null;
-      const pick = V.filter(v => r.result.vars[v.name] > 0.5); if (pick.length !== 8) return null;
-      return nbaFlex(NSLOT.map(s => pick.find(v => v.s === s).p)); };
+      // (A-0017 TB1, same rule as tools/nba_tiebreak.py) A15: objective in integer hundredths of a point (a15_xp is published to 0.01); every lineup
+      // with exactly the best total is enumerated and the one with the smallest ascending tuple of DK player IDs is taken -> browser == server.
+      const cf = v => { const c = FL ? v.p.f1 : (chosen.length ? v.p.q : v.p.q0); return (A15 && !FL) ? Math.round(100 * c) : c; };
+      const run = async (S) => { const r = await Promise.resolve(g.solve({ name: 'nba', objective: { direction: g.GLP_MAX, name: 'obj', vars: V.map(v => ({ name: v.name, coef: cf(v) })) }, subjectTo: S, binaries: [...V.map(v => v.name), ...yv] }, { msglev: g.GLP_MSG_OFF, presol: true }));
+        if (!r || !r.result || (r.result.status !== g.GLP_OPT && r.result.status !== g.GLP_FEAS)) return null;
+        const pick = V.filter(v => r.result.vars[v.name] > 0.5); return pick.length === 8 ? { pick, opt: r.result.status === g.GLP_OPT } : null; };
+      const r0 = await run(sub); if (!r0) return null;
+      if (A15 && !FL) {
+        if (!r0.opt) throw new Error('the optimizer stopped before proving the best lineup; nothing was built');
+        const tot = P2 => P2.reduce((t, v) => t + cf(v), 0), ids = P2 => P2.map(v => +v.p.id).sort((a, b) => a - b), found = [r0.pick]; let T = tot(r0.pick);
+        for (;;) { const S = [...sub, { name: 'tbT', vars: V.map(v => ({ name: v.name, coef: cf(v) })), bnds: B(T - 0.5, null) },
+            ...found.map((t, j) => ({ name: 'tbN' + j, vars: V.filter(v => t.some(w => w.p.i === v.p.i)).map(v => ({ name: v.name, coef: 1 })), bnds: B(null, 7) }))];
+          const r1 = await run(S); if (!r1) break;
+          if (!r1.opt) throw new Error('the optimizer stopped before finishing the tie check; nothing was built');
+          const t1 = tot(r1.pick); if (t1 < T) throw new Error('tie enumeration went below the best total'); found.push(r1.pick); T = Math.max(T, t1);   // same as the server: a better lineup raises the bar
+          if (found.filter(f => tot(f) === T).length > 400) throw new Error('more than 400 exactly tied lineups; nothing was built'); }
+        const ties = found.filter(f => tot(f) === T);
+        const lex = (a, b) => { for (let k = 0; k < 8; k++) if (a[k] !== b[k]) return a[k] - b[k]; return 0; };
+        const best = ties.reduce((m, t) => lex(ids(t), ids(m)) < 0 ? t : m); NB.ties = (NB.ties || []).concat(ties.length);
+        return nbaFlex(NSLOT.map(s => best.find(v => v.s === s).p)); }
+      return nbaFlex(NSLOT.map(s => r0.pick.find(v => v.s === s).p)); };
     const solve = async (force) => { let r = await solve0(force); if (r || force != null) return r;
       for (let k = SHAPES.indexOf(SHP) + 1; !r && k < SHAPES.length; k++) { SHP = SHAPES[k]; shapeUsed = SHP; r = await solve0(force); } return r; };
     // (2026-10-29 NBA-LEV1) leverage studs: the last k of the set are built around high-ceiling, low-forecast-ownership studs (NBA_LEV below)
-    const LV = nbaLevStuds(P), levK = LV ? Math.min(LV.k, N) : 0; let si = 0; NB.levInfo = [];
+    const LV = (NBS && NBS.lev_k === 0) ? null : nbaLevStuds(P), levK = LV ? Math.min(LV.k, N) : 0; let si = 0; NB.levInfo = [];
     for (let k = 0; k < N; k++) {
       let lu = null, st0 = null;
       if (k >= Math.max(1, Math.min(N, 20) - levK) && k < Math.min(N, 20)) while (!lu && si < LV.studs.length) { st0 = LV.studs[si++]; lu = await solve(st0.i); }
@@ -3412,7 +3472,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     if (!chosen.length) { st.className = 'status err'; st.textContent = 'No legal lineup fits these rules.'; return; }
     // (2026-11-23, D-2026-11-21-sefloor, same as tools/nba_fill_live.py) lineup #1 = floor-tilted: projection + se_floor_w x (15th pct - projection), 4+ games
     NB.seFloor = false;
-    if (D.slate.kind === 'nba_classic' && !SMALL && NBSHAPE && +NBSHAPE.se_floor_w > 0 && !NB.lock.size) {
+    if (D.slate.kind === 'nba_classic' && !SMALL && NBS && +NBS.se_floor_w > 0 && !NB.lock.size) {
       FL = true; const keep = cnt; let L1 = null;
       for (const sh of [SC0, [2, Math.min(1, SC0[1])], null]) { SHP = sh; L1 = await solve0(null); if (L1) break; }
       FL = false;
@@ -3428,19 +3488,19 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
         const c = { lu, ids: new Set(lu.map(p => p.i)), s: lu.reduce((t, p) => t + PJ(p), 0) }; chosen.push(c); cover.push(c); lu.forEach(p => cnt[p.i] = (cnt[p.i] || 0) + 1); }
       while (cover.length < NB.coverReq.n) { const lu = await solve(null); if (!lu) break; const c = { lu, ids: new Set(lu.map(p => p.i)), s: lu.reduce((t, p) => t + PJ(p), 0) }; chosen.push(c); cover.push(c); }
       NB.cover = cover; NB.coverUnused = unc.map(p => p.name); NB.coverKey = JSON.stringify(NB.coverReq); chosen.length = main; }
-    NB.result = chosen; st.textContent = `Forged ${chosen.length} of ${N} lineups in ${((performance.now() - t0) / 1000).toFixed(1)} s` + (SHAPES[0] ? (shapeUsed ? ` · shape ${shapeUsed[0]}+ cheap, ${shapeUsed[1]}+ studs` : ' · shape relaxed') : (SMALL && D.slate.kind === 'nba_classic' ? ' · 2-3 game slate: balanced build (no shape)' : '')) + (stackG.length ? ' · stack games: ' + stackG.join(', ') : '') + (NB.seFloor ? ' · #1 = safest lineup (floor-tilted, for single entry)' : '') + (chosen.length < N ? ` · stopped at ${chosen.length}: only ${P.length} players are in the pool (OUT players and players without betting lines are left out).` : '') + ((NB.levInfo || []).length ? ` · leverage lineups (tested 10/29, NBA-LEV1): ${NB.levInfo.map(x => `#${x.n} built around ${x.name} (forecast ${x.own.toFixed(1)}% owned)`).join('; ')}` : '');
+    NB.result = chosen; NB.cfg = A15 ? { id: FD.id, version: FD.version, bundle: FD.bundle_sha, tie_break: (FD.tie_break || {}).id, ties: NB.ties, a15: D.slate.a15.computed_utc, data: D.slate.built_utc } : { id: 'PREVIOUS-BUILD (experimental)' }; st.textContent = (A15 ? `${FD.id} ${FD.version} · bundle ${FD.bundle_sha.slice(0, 12)} · projections ${D.slate.a15.computed_utc} from slate data ${D.slate.built_utc} · ` : 'PREVIOUS BUILD (experimental, not FORGE\'s default) · ') + `Forged ${chosen.length} of ${N} lineups in ${((performance.now() - t0) / 1000).toFixed(1)} s` + (SHAPES[0] ? (shapeUsed ? ` · shape ${shapeUsed[0]}+ cheap, ${shapeUsed[1]}+ studs` : ' · shape relaxed') : (SMALL && D.slate.kind === 'nba_classic' ? ' · 2-3 game slate: balanced build (no shape)' : '')) + (stackG.length ? ' · stack games: ' + stackG.join(', ') : '') + (NB.seFloor ? ' · #1 = safest lineup (floor-tilted, for single entry)' : '') + (chosen.length < N ? ` · stopped at ${chosen.length}: only ${P.length} players are in the pool (OUT players and players without betting lines are left out).` : '') + ((NB.levInfo || []).length ? ` · leverage lineups (tested 10/29, NBA-LEV1): ${NB.levInfo.map(x => `#${x.n} built around ${x.name} (forecast ${x.own.toFixed(1)}% owned)`).join('; ')}` : '');
     const ex = {}; chosen.forEach(c => c.lu.forEach(p => ex[p.name] = (ex[p.name] || 0) + 1));
     $('#nbaExpo').innerHTML = Object.entries(ex).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="chip">${k} <b>${Math.round(100 * v / chosen.length)}%</b></span>`).join('');
     $('#nbaGrid').innerHTML = chosen.map((c, i) => `<article class="lu"><header><span>#${i + 1}</span><span><b>${fmt(c.s)}</b> pts · <b>${money(c.lu.reduce((t, p) => t + p.sal, 0))}</b></span></header><ol>${c.lu.map((p, j) => `<li><span>${NSLOT[j]} ${p.name}</span><span class="p">${p.team} · ${p.game}</span></li>`).join('')}</ol></article>`).join('');
     $('#nbaOut').hidden = false;
-    logBuild('nba_classic', { n: N, uniq, exp: capP, stack: stackG, blowout: blowG, outs: [...NB.out], locks: [...NB.lock], proj_edits: NB.proj, vary: NB.vz ? VARY_S : 0 }, chosen.map(c => ({ players: c.lu.map(p => p.name) })));
+    logBuild('nba_classic', { config: NB.cfg, n: N, uniq, exp: capP, stack: stackG, blowout: blowG, outs: [...NB.out], locks: [...NB.lock], proj_edits: NB.proj, vary: NB.vz ? VARY_S : 0 }, chosen.map(c => ({ players: c.lu.map(p => p.name) })));
   }
 
   // ---- Tiers (2026-10-24, FORGE): one player from each tier, no salary. Every combination is scored (sum of FORGE projections; tiers hold ~5-7 players,
   // so a few thousand to ~100k combinations), then the best are taken in order under "min players different" and the exposure cap. OUT / no-projection out.
   function buildTiers(st, t0, N, uniq, capP) {
     const T = D.slate.tiers || [...new Set(D.players.map(p => p.pos))].sort((a, b) => +a.slice(1) - +b.slice(1));
-    const by = T.map(t => { const L = D.players.map((p, i) => ({ ...p, i, q: QJ(p) })).filter(p => p.pos === t && p.proj != null && !NB.out.has(p.name) && !NBOUT(p)).sort((a, b) => b.q - a.q), lk = L.filter(p => NB.lock.has(p.name)); return lk.length ? lk : L; });
+    const by = T.map(t => { const L = D.players.map((p, i) => ({ ...p, i, q: QJ(p) })).filter(p => p.pos === t && p.proj != null && (!String(D.slate.id || '').startsWith('NBA') || !['dk average', 'forge engine'].includes(p.source) || p.new_starter) && !NB.out.has(p.name) && !NBOUT(p))   /* (A-0016, NBA-TIERS-A15-T1) same pool as tools/tiers_fill_entries.py: DK-average / engine stand-ins only for confirmed new starters */.sort((a, b) => b.q - a.q), lk = L.filter(p => NB.lock.has(p.name)); return lk.length ? lk : L; });
     const empty = T.filter((t, j) => !by[j].length); if (empty.length) { st.className = 'status err'; st.textContent = `No playable player in ${empty.join(', ')} (all OUT or without a projection).`; return; }
     // (2026-11-15, D-2026-11-15-tiers-team4) NBA Tiers: + 4 points per teammate pair, top 8 per tier (TIERS-STACK-1); NFL Tiers unchanged
     const NFLT = !String(D.slate.id || '').startsWith('NBA'), SB = NFLT ? 4 : 0;   // (2026-11-27, FORGE: back to the 10/24-11/15 Tiers build, D-2026-11-27-tiers-tu2) NBA: projection order, no teammate bonus, no dupe penalty
@@ -3465,7 +3525,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       chosen.push({ lu: c.lu, ids, s: c.lu.reduce((t, p) => t + PJ(p), 0) }); c.lu.forEach(p => cnt[p.i] = (cnt[p.i] || 0) + 1);
     }
     if (!chosen.length) { st.className = 'status err'; st.textContent = 'No lineup fits these rules.'; return; }
-    NB.result = chosen; st.className = 'status'; st.textContent = `Forged ${chosen.length} of ${N} Tiers lineups in ${((performance.now() - t0) / 1000).toFixed(1)} s from ${combos.length.toLocaleString('en-US')} combinations` + (chosen.length < N ? ` · stopped at ${chosen.length}: with "min players different" ${uniq} only ${chosen.length} fit; lower it for more.` : '');
+    NB.result = chosen; st.className = 'status'; st.textContent = (NFLT ? '' : 'NBA-TIERS-A15-T1 (T-U2) · ') + `Forged ${chosen.length} of ${N} Tiers lineups in ${((performance.now() - t0) / 1000).toFixed(1)} s from ${combos.length.toLocaleString('en-US')} combinations` + (chosen.length < N ? ` · stopped at ${chosen.length}: with "min players different" ${uniq} only ${chosen.length} fit; lower it for more.` : '');
     const ex = {}; chosen.forEach(c => c.lu.forEach(p => ex[p.name] = (ex[p.name] || 0) + 1));
     $('#nbaExpo').innerHTML = Object.entries(ex).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="chip">${k} <b>${Math.round(100 * v / chosen.length)}%</b></span>`).join('');
     $('#nbaGrid').innerHTML = chosen.map((c, i) => `<article class="lu"><header><span>#${i + 1}</span><span><b>${fmt(c.s)}</b> pts</span></header><ol>${c.lu.map((p, j) => `<li><span>${T[j]} ${p.name}</span><span class="p">${p.team} · ${fmt(PJ(p))}</span></li>`).join('')}</ol></article>`).join('');
@@ -3637,7 +3697,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       const pool = {};
       for (let i = pr + 1; i < rows.length; i++) { const r = rows[i]; const nid = (r[pc] || '').trim(); if (!nid) continue;
         const nm = (r[pc + 1] || '').trim(), rp = (r[pc + 3] || '').trim(), sal = +r[pc + 4] || 0;
-        const key = sd ? nm + '|' + (rp === 'CPT' ? 'CPT' : 'UTIL') : nm; pool[key] = { nid, sal: ti ? 0 : sal, rp, pos: (r[pc - 1] || '').trim() }; }
+        const key = sd ? nm + '|' + (rp === 'CPT' ? 'CPT' : 'UTIL') : nm; pool[key] = { nid, sal: ti ? 0 : sal, rp, pos: (r[pc - 1] || '').trim(), game: ((r[pc + 5] || '').trim().split(' ')[0]) }; }   // (A-0016) game from DraftKings' Game Info: 2+ games check
       const all = rows.slice(1).filter(r => /^\d+$/.test((r[0] || '').trim()) && (r[1] || '').trim());
       const cn = [...new Set(all.map(r => r[1].trim()))], cc = {}; all.forEach(r => cc[r[1].trim()] = (cc[r[1].trim()] || 0) + 1);
       if (!NBADKONLY || !cn.some(c => NBADKONLY.has(c))) NBADKONLY = new Set(cn);
@@ -3655,7 +3715,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       NB.coverReq = xN ? { base: need, n: xN } : null; const coverStale = xN ? (!NB.cover || NB.coverKey !== JSON.stringify(NB.coverReq)) : false;
       if (!auto && ((NB.result || []).length < need || stale || coverStale)) {
         say(`<p class="note">Building ${need} different lineups with FORGE's default settings (OUT players removed)…</p>`);
-        $('#nbaN').value = Math.min(150, need); await nbaBuild(); return nbaFillDK(text, true);
+        $('#nbaN').value = Math.min(150, need); try { await nbaBuild(); } catch (e) { NB.result = null; return say('<div class="err">Build stopped, no file written: ' + esc(e.message) + '</div>'); } return nbaFillDK(text, true);
       }
       const L = NB.result || []; if (!L.length) return say('<div class="err">FORGE could not build lineups for this slate: ' + ($('#nbaStatus').textContent || '') + '</div>');
       const out = [], onames = [], errs = [], skipped = [], plan = {}, k = {}; let XI = 0;
@@ -3668,15 +3728,17 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
         else if (!sd) { const bad = NSLOT.filter((sl, j) => !NEL[sl].some(ps => (ids[j].pos || '').split('/').includes(ps))); if (bad.length) { errs.push(`${names.join(', ')}: slot ${bad.join(', ')} not allowed for that player`); continue; } }
         const sal = ids.reduce((t, e) => t + e.sal, 0); if (sal > 50000) { errs.push(`lineup over the cap ($${sal})`); continue; }
         if (new Set(names).size !== nS) { errs.push('a player appears twice'); continue; }
-        const outP = names.filter(n => /^(OUT|O|INJ)$/.test(status[n] || '')); if (outP.length) { errs.push(`${outP.join(', ')} is ruled out`); continue; }
+        const outP = names.filter(n => /^(OUT|O|INJ|IR|D|SUSP)$/.test(status[n] || '')); if (outP.length) { errs.push(`${outP.join(', ')} is ruled out`); continue; }
+        if (!sd && new Set(ids.map(e => e.game)).size < 2) { errs.push(`${names.join(', ')}: players from fewer than 2 games (DraftKings rule)`); continue; }   // (A-0016)
         out.push([r[0], r[1], r[2], r[3], ...ids.map(e => e.nid)]); onames.push(names); plan[c] = (plan[c] || 0) + 1;
       }
+      { const ks = {}; out.forEach(o => { const k_ = o[1] + '|' + [...o.slice(4)].sort().join(','); if (ks[k_] && !/double up|50\/50|50-50|fifty|head ?to ?head|h2h/i.test(o[1])) errs.push(`the same lineup twice in ${o[1]}`); ks[k_] = 1; }); }   // (A-0016) portfolio check: no repeated lineup within a contest (cash contests reuse #1 by design)
       if (errs.length) return say('<div class="err">Not filled. Fix this first:</div><ul>' + [...new Set(errs)].slice(0, 8).map(e => `<li>${e}</li>`).join('') + '</ul>');
       if (!out.length) return say(`<div class="err">You built ${L.length} lineups; the selected entries need ${ent.length}. Build more lineups first.</div>`);
       const csv = [hdr.slice(0, 4 + nS).map(csvCell).join(','), ...out.map(r => r.map(x => csvCell(String(x))).join(','))].join('\r\n') + '\r\n';
       if (!sd) { try { LS.set('forge_nba_filled_' + D.slate.id, JSON.stringify({ at: Date.now(), src: text, rows: Object.fromEntries(out.map(o => [o[0], o.slice(4)])) })); } catch (e) {} }   // (2026-10-28) late swap works from this without a new download
       const fname = `DKEntries_FORGE_${D.slate.id || 'slate'}.csv`;
-      logBuild('nba_export', { fname, skipped: skipped.length, contests: plan }, out.map((o, i) => ({ entry: o[0], contest: o[1], names: onames[i] })));   // (2026-10-30) names: the morning report reads the owner's exact entries from here
+      logBuild('nba_export', { fname, config: NB.cfg || (ti ? { id: 'NBA-TIERS-A15-T1' } : null), skipped: skipped.length, contests: plan }, out.map((o, i) => ({ entry: o[0], contest: o[1], names: onames[i] })));   // (2026-10-30) names: the morning report reads the owner's exact entries from here
       sendEntries(csv, D.slate.id || 'slate');
       say(`<div class="ok">✓ ${out.length} entries filled (biggest contest: ${Math.min(need, L.length)} different lineups; each smaller contest gets FORGE's top lineups, single entry and Double Ups / 50-50s #1), checked against DraftKings' player list (IDs, ${ti ? 'tiers' : 'slots, $50,000'}).</div>${skipped.length ? `<p class="note"><b>${skipped.length} selected entries have no lineup yet</b>: FORGE could make only ${L.length} different lineups (${esc($('#nbaStatus').textContent)}). They are left out of the file and stay as they are on DraftKings; choose the file again later when more lines are posted.</p>` : ''}
         <div class="tbl-wrap"><table><thead><tr><th>Contest</th><th class="n">Entries filled</th></tr></thead><tbody>${Object.entries(plan).map(([c, v]) => `<tr><td>${c}</td><td class="n">${v}</td></tr>`).join('')}</tbody></table></div>
