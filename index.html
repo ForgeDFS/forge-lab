@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="6085dd908949"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="240ff7eeeee1"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -662,7 +662,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
       </details>
       <div class="qbenv" id="qbEnv"></div>
       <div class="toolbar"><div class="seg" id="cPos"></div><input type="search" id="cSearch" placeholder="Search players" aria-label="Search players"></div>
-      <div class="tbl-wrap"><table id="ctable"><thead><tr><th>Player</th><th>Pos</th><th class="n sort" data-k="sal">Salary</th><th class="n sort" data-k="proj">Proj</th><th class="n sort" data-k="value">Pts / $1K</th><th>DK lines</th></tr></thead><tbody></tbody></table></div>
+      <div class="tbl-wrap"><table id="ctable"><thead><tr><th>Player</th><th>Pos</th><th class="n sort" data-k="sal">Salary</th><th class="n sort" data-k="proj">Proj</th><th class="n sort" data-k="value">Pts / $1K</th><th title="Projected volume per game (FORGE simulation average): pass attempts, carries, targets. Below: the posted prop lines">Proj volume · prop lines</th></tr></thead><tbody></tbody></table></div>
     </div>
     <div class="nba-only" id="nbaPlayersBox">
     <p class="note nbaflag"><b>Engine</b> = FORGE's own projection from box scores (minutes × per-minute rates × pace × opponent × chance to play) for every player and every DraftKings stat; <i>italic</i> steals/blocks = no line posted, engine number. Players with no betting line now get the engine's number as Proj (it beat the DraftKings average on 4 of 5 past nights: average miss 5.5 vs 6.2); they still start Out in Build, untick to use them. For players with lines the engine is shown for reference. <b>NBA v0 · unproven.</b> Projections come from tonight's FanDuel player props turned into DraftKings points; No NBA backtest yet. Turnovers are estimated (10% of points + assists) because FanDuel does not price them.</p>
@@ -2393,7 +2393,14 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     renderCPlayers(); renderCBuilder(); applyCRecipe(LS.get('forge_crecipe') || 'gpp');
     const t = LS.get('forge_tab'); if (t && $('#p-' + t)) show(t);
   }
-  function linesC(p) { const L = p.lines || {}; const parts = Object.entries(L).filter(([k, v]) => Array.isArray(v)).map(([k, v]) => `${v[0]} ${LN[k] || k}`); return parts.length ? parts.join(' · ') : ''; }
+  function linesC(p) { const L = p.lines || {}; const parts = Object.entries(L).filter(([k, v]) => Array.isArray(v)).map(([k, v]) => `${v[0]} ${LN[k] || k}`);
+    // (2026-12-06, FORGE) projected volume on the table: FORGE simulation averages of targets / carries / pass attempts (same numbers as the player's production panel)
+    const S = ((p.prod || {}).sim || {}).stats || {}, v = k => Array.isArray(S[k]) ? S[k][0] : null, vol = [];
+    if (v('attempts') != null && v('attempts') >= 1) vol.push(`${fmt(v('attempts'), 1)} att`);
+    if (v('carries') != null && v('carries') >= 0.5) vol.push(`${fmt(v('carries'), 1)} car`);
+    if (v('targets') != null && v('targets') >= 0.5) vol.push(`${fmt(v('targets'), 1)} tgt`);
+    const V = vol.length ? `<b title="FORGE projected volume per game (simulation average)">${vol.join(' · ')}</b>` : '';
+    return [V, parts.join(' · ')].filter(Boolean).join('<br>'); }
   function srcTag(p) { return p.source === 'salary-fit' ? '<span class="tag" title="Not enough prop lines; salary-based projection">salary-based</span>' : p.source === 'none' ? '<span class="tag out">no lines yet</span>' : ''; }
   // (2026-12-06 A-0027) status = availability only (tools/player_status.py): the tag's tooltip says which source decided and when; 'status ?' = no fresh reading
   function stTip(p) { return esc((p.status_level ? p.status_level.toLowerCase() + ' — ' : '') + (p.status_src || '') + (p.status_stale_sources ? ' · stale: ' + p.status_stale_sources.join(', ') : '')); }
