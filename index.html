@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="a746685a45af"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="12e082d06faa"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -2961,7 +2961,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     if (!c) { box.innerHTML = `<p class="note"><b>FORGE default</b>: no FORGE default portfolio is published for this slate yet (it is built at every scheduled check once the slate has a server build). Nothing is built. The builder below is <b>Custom (experimental)</b>.</p>`; return; }
     if (c.error) { box.innerHTML = `<p class="status err"><b>FORGE default can't run for this slate</b>: ${esc(c.error)} (checked ${esc(c.made_utc || '')} UTC). Nothing was built and no other method is used. The builder below is Custom (experimental).</p>`; return; }
     const why = canStale(c), keys = Object.keys(c.lineups || {});
-    box.innerHTML = `<h3 style="margin:0 0 4px">FORGE default build</h3><p class="note"><b>${esc(c.config || '')}</b> · ${esc(c.status || 'operational default; not profitability-established')}${c.evidence ? `<br><small>Evidence: ${esc(c.evidence)}</small>` : ''}<br>built ${esc(c.made_utc)} UTC from slate data ${esc(c.data_built_utc || '')} · DK file ${esc(c.salary_file || '')} · ${esc(c.checked || '')}</p>
+    box.innerHTML = `<h3 style="margin:0 0 4px">FORGE default build</h3><p class="note"><b>${esc(c.config || '')}</b> · ${esc(c.status || 'operational default; research status not recorded; profitability not established')}${c.evidence ? `<br><small>Evidence: ${esc(c.evidence)}</small>` : ''}<br>built ${esc(c.made_utc)} UTC from slate data ${esc(c.data_built_utc || '')} · DK file ${esc(c.salary_file || '')} · ${esc(c.checked || '')}</p>
       ${why ? `<p class="status err">Stale: ${esc(why)}. Nothing is built until the next check rebuilds it (or upload your entries file on the Entries tab: the server fills it with fresh data).</p>` : `
       <div class="actions"><label class="note">Contest type <select id="canKind">${keys.map(k => `<option value="${esc(k)}">${esc(CAN_LABEL(k))} (${c.lineups[k].length} built)</option>`).join('')}</select></label>
       <label class="note">Lineups <input id="canN" type="number" min="1" max="500" value="${Math.min(20, (c.lineups[keys[0]] || []).length) || 1}" style="width:5em"></label>
