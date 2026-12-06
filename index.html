@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="05a297012723"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="a746685a45af"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -2944,6 +2944,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   let CANON = null;
   const CAN_LABEL = k => /mini-MAX/.test(k) ? 'mini-MAX / 150-max contests' : /Single Entry|^Single entry/i.test(k) ? 'single entry' : /Double Up/.test(k) ? 'Double Up / 50-50' : /20 Entry Max|20-max/.test(k) ? '20-max and other multi-entry GPPs' : 'every contest (lineups #1..n)';
   function canSlots() { const k = String(D.slate.kind || ''); if (k.includes('tiers')) return D.slate.tiers || []; if (k === 'nba_classic') return ['PG', 'SG', 'SF', 'PF', 'C', 'G', 'F', 'UTIL'];
+    if (k === 'nba_showdown') return ['CPT', 'UTIL', 'UTIL', 'UTIL', 'UTIL', 'UTIL'];   // (A-0030) DraftKings NBA Showdown upload template
     if (k.includes('showdown') || (D.players || []).some(p => p.cpt_id)) return ['CPT', 'FLEX', 'FLEX', 'FLEX', 'FLEX', 'FLEX']; return ['QB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'FLEX', 'DST']; }
   function canNames() { const m = {}; (D.players || []).forEach(p => { ['id', 'cpt_id', 'flex_id'].forEach(f => { const v = String(p[f] || ''), x = v.match(/(\d{6,})/); if (x) m[x[1]] = p.name; }); }); return m; }
   function canStale(c) { const s = D.slate || {}, st = s.status_checked_utc || s.status_refreshed_utc || null;
@@ -2957,18 +2958,18 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   }
   function renderCanonical(msg) {
     const box = $('#canonBox'), c = CANON; if (!box) return;
-    if (!c) { box.innerHTML = `<p class="note"><b>FORGE default</b>: no FORGE default portfolio is published for this slate${String(D.slate.kind || '').includes('nba_showdown') ? ' (NBA Showdown has no FORGE default: entry is paused)' : ' yet (it is built at every scheduled check once the slate has a server build)'}. Nothing is built. The builder below is <b>Custom (experimental)</b>.</p>`; return; }
+    if (!c) { box.innerHTML = `<p class="note"><b>FORGE default</b>: no FORGE default portfolio is published for this slate yet (it is built at every scheduled check once the slate has a server build). Nothing is built. The builder below is <b>Custom (experimental)</b>.</p>`; return; }
     if (c.error) { box.innerHTML = `<p class="status err"><b>FORGE default can't run for this slate</b>: ${esc(c.error)} (checked ${esc(c.made_utc || '')} UTC). Nothing was built and no other method is used. The builder below is Custom (experimental).</p>`; return; }
     const why = canStale(c), keys = Object.keys(c.lineups || {});
-    box.innerHTML = `<h3 style="margin:0 0 4px">FORGE default build</h3><p class="note"><b>${esc(c.config || '')}</b> · ${esc(c.status || 'operational default; not profitability-established')}<br>built ${esc(c.made_utc)} UTC from slate data ${esc(c.data_built_utc || '')} · DK file ${esc(c.salary_file || '')} · ${esc(c.checked || '')}</p>
+    box.innerHTML = `<h3 style="margin:0 0 4px">FORGE default build</h3><p class="note"><b>${esc(c.config || '')}</b> · ${esc(c.status || 'operational default; not profitability-established')}${c.evidence ? `<br><small>Evidence: ${esc(c.evidence)}</small>` : ''}<br>built ${esc(c.made_utc)} UTC from slate data ${esc(c.data_built_utc || '')} · DK file ${esc(c.salary_file || '')} · ${esc(c.checked || '')}</p>
       ${why ? `<p class="status err">Stale: ${esc(why)}. Nothing is built until the next check rebuilds it (or upload your entries file on the Entries tab: the server fills it with fresh data).</p>` : `
       <div class="actions"><label class="note">Contest type <select id="canKind">${keys.map(k => `<option value="${esc(k)}">${esc(CAN_LABEL(k))} (${c.lineups[k].length} built)</option>`).join('')}</select></label>
       <label class="note">Lineups <input id="canN" type="number" min="1" max="500" value="${Math.min(20, (c.lineups[keys[0]] || []).length) || 1}" style="width:5em"></label>
-      <button type="button" class="btn primary" id="canGo">BUILD</button></div>`}<div id="canOut">${msg || ''}</div>`;
+      <button type="button" class="btn primary" id="canGo">BUILD</button></div>${String(D.slate.kind || '') === 'nba_showdown' ? `<p class="note">NBA Showdown: 1 CPT (1.5x points and salary) + 5 UTIL. FORGE builds 20 lineups; k entries get #1..k. More than 20 entries in one contest is refused.</p>` : ''}`}<div id="canOut">${msg || ''}</div>`;
     if (why) return;
     $('#canGo').onclick = () => {
       const k = $('#canKind').value, n = Math.max(1, +$('#canN').value || 1), L = c.lineups[k] || [], NM = canNames(), SL = canSlots(), out = $('#canOut');
-      if (n > L.length) { out.innerHTML = (c.prefix_stable && !c.extendable) ? `<p class="status err">${esc(c.config)} builds ${L.length} lineups for this contest type (it builds 20 for 20-max contests, 5 for mini-MAX, 1 for single entry); you asked for ${n}. Nothing was built. More entries need a different build, which FORGE does not have for this format.</p>` : c.prefix_stable ? `<p class="status err">FORGE's default has ${L.length} lineups for this contest type; you asked for ${n}. Nothing was built.</p><button type="button" class="btn" id="canMore">Ask FORGE to build ${n}</button> <span class="note">(about 5-15 minutes; or upload your DraftKings entries file on the Entries tab: the fill builds any count)</span>`
+      if (n > L.length) { out.innerHTML = String(D.slate.kind || '') === 'nba_showdown' ? `<p class="status err">${esc(c.config)} builds 20 lineups (its backtested size); you asked for ${n}. Nothing was built. An entries upload with more than 20 entries in one contest is refused the same way.</p>` : (c.prefix_stable && !c.extendable) ? `<p class="status err">${esc(c.config)} builds ${L.length} lineups for this contest type (it builds 20 for 20-max contests, 5 for mini-MAX, 1 for single entry); you asked for ${n}. Nothing was built. More entries need a different build, which FORGE does not have for this format.</p>` : c.prefix_stable ? `<p class="status err">FORGE's default has ${L.length} lineups for this contest type; you asked for ${n}. Nothing was built.</p><button type="button" class="btn" id="canMore">Ask FORGE to build ${n}</button> <span class="note">(about 5-15 minutes; or upload your DraftKings entries file on the Entries tab: the fill builds any count)</span>`
         : `<p class="status err">${L.length} lineups are built for this contest type. Showdown lineups depend on your exact contest plan: upload your DraftKings entries file on the Entries tab and FORGE builds your plan (a FINAL build for plans beyond one 20-max, single entry and Double Up). Nothing was built here.</p>`;
         const mb = $('#canMore'); if (mb) mb.onclick = () => requestCanonical(n); return; }
       const P = L.slice(0, n);
