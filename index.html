@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="4fb2ed12b657"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="2dcba9ec9179"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -3033,6 +3033,18 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   let TODO_L = [], EXT = null;
   window.addEventListener('message', ev => { if (ev.origin === location.origin && ev.data && ev.data.source === 'forge-standings-ext') { EXT = ev.data; renderTodo(); } });
   function todoStatus(c, LG) { const l = LG && LG.contests && LG.contests[c.cid]; return l ? l.status : 'pending'; }
+  // (A-0040) FORGE's contests come from the server ledger (ownership = ours_results.csv or the list's flag before grading), so a graded contest that
+  // has left the download list still shows as his, with its result; the download list only adds links and deadlines.
+  function yourContests(T, LG) {
+    const by = {}, put = (c, x) => { by[c] = Object.assign(by[c] || { cid: c }, x); };
+    (T.contests || []).filter(c => c.ours).forEach(c => put(String(c.cid), Object.assign({}, c, { from: 'list' })));
+    (T.received || []).forEach(c => put(String(c.cid), Object.assign({}, c, { from: 'received' })));
+    if (LG && LG.contests) for (const [cid, r] of Object.entries(LG.contests)) if (r.ours) put(cid, { name: r.name || (by[cid] || {}).name || cid, sport: r.sport || (by[cid] || {}).sport, status: r.status, result: r.ours_result || null });
+    const all = Object.values(by).map(c => Object.assign(c, { status: c.status || todoStatus(c, LG) }));
+    const open_ = all.filter(c => c.status !== 'graded'), done = all.filter(c => c.status === 'graded').sort((a, b) => Number(b.cid) - Number(a.cid));
+    const n = { graded: done.length, archived: 0, in_inbox: 0, pending: 0, ingest_failed: 0, expired: 0 }; open_.forEach(c => { n[c.status in n ? c.status : 'pending']++; });
+    return { open: open_, done: done.slice(0, 20), n };
+  }
   function todoCounts(L, LG) {
     const n = { expected: L.length, pending: 0, in_inbox: 0, archived: 0, graded: 0, ingest_failed: 0, expired: 0 };
     for (const c of L) { const st = todoStatus(c, LG); n[st in n ? st : 'pending']++; } return n; }
@@ -3044,14 +3056,15 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       const dd = s => new Date(s).toLocaleDateString([], { weekday: 'short', month: 'numeric', day: 'numeric' }), R = T.received || [];
       const fmt = c => `${c.sport} · $${c.fee} · ${c.max_per_user === 1 ? 'single entry' : c.max_per_user + '-max'}`;
       const LBL = { pending: 'not captured yet', in_inbox: 'received, waiting to be archived', archived: 'archived', graded: 'archived and graded', ingest_failed: 'FORGE could not archive it', expired: 'gone from DraftKings' };
-      const N = todoCounts(L, LG), mine = L.filter(c => c.ours), rest = L.filter(c => !c.ours), bySport = {}; rest.forEach(c => (bySport[c.sport] = bySport[c.sport] || []).push(c));
-      const row = (c, st) => { const s2 = st === 'done' ? 'graded' : todoStatus(c, LG), warn = c.ours && c.deadline && (new Date(c.deadline) - Date.now()) < 3 * 864e5 && !['archived', 'graded', 'in_inbox'].includes(s2);
-        return `<li class="todo-${st}" data-cid="${c.cid}"><span class="tdot">${['archived', 'graded'].includes(s2) ? '✓' : s2 === 'in_inbox' ? '↑' : (warn || s2 === 'ingest_failed') ? '!' : '○'}</span><span class="tname">${st === 'done' ? esc(c.name) : `<a href="${c.url}" target="_blank" rel="noopener">${esc(c.name)}</a>`}</span><small class="dim">${fmt(c)}${c.deadline ? ' · gone ~' + dd(c.deadline) : ''} · <b>${LBL[s2] || s2}</b>${warn ? ' · <b class="err">expires soon</b>' : ''}</small></li>`; };
+      const N = todoCounts(L, LG), YC = yourContests(T, LG), mine = L.filter(c => c.ours), rest = L.filter(c => !c.ours), bySport = {}; rest.forEach(c => (bySport[c.sport] = bySport[c.sport] || []).push(c));
+      const row = (c, st) => { const s2 = st === 'done' ? (c.status || 'graded') : todoStatus(c, LG), warn = c.ours && c.deadline && (new Date(c.deadline) - Date.now()) < 3 * 864e5 && !['archived', 'graded', 'in_inbox'].includes(s2);
+        return `<li class="todo-${st}" data-cid="${c.cid}"><span class="tdot">${['archived', 'graded'].includes(s2) ? '✓' : s2 === 'in_inbox' ? '↑' : (warn || s2 === 'ingest_failed') ? '!' : '○'}</span><span class="tname">${st === 'done' || !c.url ? esc(c.name) : `<a href="${c.url}" target="_blank" rel="noopener">${esc(c.name)}</a>`}</span><small class="dim">${fmt(c)}${c.deadline ? ' · gone ~' + dd(c.deadline) : ''} · <b>${LBL[s2] || s2}</b>${warn ? ' · <b class="err">expires soon</b>' : ''}</small></li>`; };
       const ex = EXT ? (EXT.ready ? (EXT.last && EXT.last.res && EXT.last.res.auth ? '<b class="err">Capture extension: sign in at draftkings.com in Chrome; it resumes on its own.</b>' : `Capture extension active${EXT.last && EXT.last.at ? ', last run ' + new Date(EXT.last.at).toLocaleString() : ''}.`) : 'Capture extension installed: open it once and enter the owner password.')
         : 'Automatic capture: install the FORGE Standings Capture extension in Chrome. Without it, open each contest link below while signed in to DraftKings and send the file here.';
       el.innerHTML = `<div class="todo-sum"><span><b>${N.expected}</b> expected</span><span><b>${N.in_inbox}</b> received</span><span class="todo-done"><b>${N.archived + N.graded}</b> archived (<b>${N.graded}</b> graded)</span><span class="todo-need"><b>${N.ingest_failed}</b> failed</span><span><b>${N.expired}</b> expired</span><span><b>${N.pending}</b> not captured</span><small class="dim">list from ${esc(T.built_utc)}${LG ? ' · confirmed by FORGE ' + esc(LG.built_utc) : ' · no confirmation from FORGE yet'}</small></div>` +
         `<p class="note">${ex}</p>` +
-        `<h4 class="subh">Your contests</h4><ul class="todo">${mine.map(c => row(c, 'need')).join('') + R.map(c => row(c, 'done')).join('') || '<li class="dim">Nothing of yours waiting.</li>'}</ul>` +
+        `<h4 class="subh">Your contests</h4><p class="note">${YC.n.graded} graded · ${YC.n.archived} archived · ${YC.n.in_inbox} received · ${YC.n.pending + YC.n.ingest_failed + YC.n.expired} not archived (FORGE's results file)</p>` +
+        `<ul class="todo">${YC.open.map(c => row(c, ['archived'].includes(c.status) ? 'done' : 'need')).join('') + YC.done.map(c => row(Object.assign({}, c, { name: c.name + (c.result && c.result.fee != null ? ` — ${c.result.entries} entries, $${c.result.fee.toFixed(2)} in, $${c.result.won.toFixed(2)} back` : '') }), 'done')).join('') || '<li class="dim">Nothing of yours waiting.</li>'}</ul>` +
         Object.entries(bySport).map(([sp, cs]) => `<details class="rnight"><summary><b>Optional: ${sp}</b><span>${cs.filter(c => !['archived', 'graded'].includes(todoStatus(c, LG))).length} not archived · soonest to disappear first</span></summary><ul class="todo">${cs.slice(0, 200).map(c => row(c, 'opt')).join('')}</ul></details>`).join('');
       TODO_L = L;
     } catch (e) { }
