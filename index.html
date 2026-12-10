@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="bb5f40d11282"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="a460c3f50d42"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -527,6 +527,7 @@ body.classic .sd-only, body:not(.classic) .cl-only { display: none !important; }
 body.nbasd .clonly, body:not(.nbasd) .sdonly, body:not(.nbasd) .sdcol { display: none; }
 body.nbati .clonly, body.nbati .sdonly, body.nbati .sdcol, body.nbati .notiers { display: none !important; }
 body:not(.owner) .owner-only { display: none !important; }
+body:not(.owner):not(.member) .member-only { display: none !important; }
 body:not(.nba):not(.classic) .nosd { display: none !important; }
 body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, body[data-tab="slate"] .chg { display: none !important; }
 .chg { margin-top: 10px; }
@@ -584,7 +585,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
 .todo-dlall{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
 
 /* (2026-12-10) Build & Enter + Lab */
-.be .appbox, #beGate { max-width: none; } .bestep { margin-bottom: 14px; } .bestep.hl { outline: 2px solid var(--accent, #4c8dff); outline-offset: 2px; }
+.be .appbox, #acctBox { max-width: none; } .bestep, #acctBox { overflow-wrap: anywhere; } .bestep .btn, #acctBox .btn { white-space: normal; max-width: 100%; } .bestep { margin-bottom: 14px; } .bestep.hl { outline: 2px solid var(--accent, #4c8dff); outline-offset: 2px; }
 .bestepn { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent, #4c8dff); color: #fff; font-size: 13px; margin-right: 8px; }
 .bestatus { margin: 8px 0 0 18px; padding: 0; font-size: 13px; } .bestatus li { margin: 4px 0; opacity: .55; } .bestatus li.on, .bestatus li.done { opacity: 1; } .bestatus li.done::marker { content: '✓  '; } .bestatus li.bad { opacity: 1; color: var(--bad, #ff6b6b); }
 .fillrow { border-top: 1px solid var(--line, #2a3441); padding: 10px 0; font-size: 13px; } .fillrow.bad { color: var(--muted, #a9b4c2); }
@@ -749,8 +750,8 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
   <section class="panel" id="p-enter" hidden>   <!-- (2026-12-10) Build & Enter: ONE production action (FORGE LINEUPS = the server's canonical production build), then fill + download -->
     <h2 class="subh" style="margin-top:0">Build &amp; Enter</h2>
     <p class="lede">FORGE's production lineups for the slate above, then those same lineups filled into your DraftKings entries file. Nothing on this page runs an optimizer in your browser.</p>
-    <div class="appbox" id="beGate"><p class="note">Building and filling production lineups is owner-only: sign in as owner (footer). The experimental browser optimizer is in <button type="button" class="btn small" data-go="builder">Lab</button>.</p></div>
-    <div class="owner-only be">
+    <div class="appbox" id="acctBox"></div>
+    <div class="member-only be">
       <div class="appbox bestep" id="beStep1"><h3 class="subh" style="margin-top:0"><span class="bestepn">1</span> FORGE LINEUPS</h3><div id="canonBox"></div></div>
       <div class="appbox bestep" id="beStep2"><h3 class="subh" style="margin-top:0"><span class="bestepn">2</span> Fill your DraftKings entries with those lineups</h3>
         <p class="note">On DraftKings: Lineups &rarr; Edit Entries &rarr; Download. Choose that file here. FORGE checks it in your browser first and shows exactly what will change; nothing is sent until you press Send.</p>
@@ -759,6 +760,7 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
       <div class="appbox bestep" id="beStep3"><h3 class="subh" style="margin-top:0"><span class="bestepn">3</span> Download the filled DraftKings file</h3>
         <p class="note">Every upload is its own request with its own file; a later one never replaces an earlier one. A download appears only when the production fill and the independent DraftKings check passed, the file reconciles with your upload (Entry IDs, contests, fees, order), every lineup is the FORGE LINEUPS build named, and the file in your browser matches the server's checksum.</p>
         <div id="fills"><p class="note">No filled files yet today.</p></div></div>
+      <div class="appbox" id="acctAdmin" hidden></div>
     <div class="appbox owner-only" id="swBox"><h3 class="subh" style="margin-top:0">Late swap (automatic)</h3> When news makes a player in your NBA Classic entries OUT before his game starts, FORGE writes a swap file here within minutes (only the affected lineups change). Upload it to DraftKings (Upload Lineups &rarr; edit entries).<div id="swaps"><p class="note">No swap needed right now.</p></div></div>
     </div>
   </section>
@@ -2986,6 +2988,122 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       return say(`Sent ${sent} file(s)${note ? ` (skipped ${note})` : ''}. FORGE is archiving and grading them now; they tick off the list within a few minutes.`);
     } catch (e) { say('Could not send: ' + e.message, true); }
   }
+  // ---------------------------------------------------------------- (2026-12-10 accounts) one FORGE for every authorized person
+  // Each person signs in as THEMSELVES (username + password); nobody uses the owner password for normal FORGE use. tools/forge_accounts.py:
+  //   keys      P-256 ECDSA (signing) + ECDH (receiving) pairs made in this browser at enrollment; the private keys are stored only wrapped with
+  //             the person's password (PBKDF2-SHA256 310k + AES-GCM), and after sign-in are held as NON-EXTRACTABLE WebCrypto keys.
+  //   requests  {type, uid, ts, rid, payload} signed with the person's key, then encrypted to FORGE's server key and filed as GitHub issues
+  //             with the site's Issues-only key. The relay verifies the signature before anything is built or filled.
+  //   results   data/u/<uid>.enc.json: only this person's requests, fills (with the filled files) and lineups, encrypted to this person's key.
+  // Session: CryptoKeys in IndexedDB for this browser session only (cleared at sign-out and when the browser session ends).
+  const ACCT = { me: null, keys: null, data: null, server: null, loaded: 0 };
+  const TE = new TextEncoder(), TD = new TextDecoder();
+  const u8b64 = u => { const a = new Uint8Array(u); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  const ECDH_ = { name: 'ECDH', namedCurve: 'P-256' }, ECDSA_ = { name: 'ECDSA', namedCurve: 'P-256' };
+  async function uidOf(name) { return hex(await crypto.subtle.digest('SHA-256', TE.encode('forge-user|' + String(name).trim().toLowerCase()))).slice(0, 24); }
+  async function gzBytes(b) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }
+  async function gunzBytes(b) { return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
+  async function aesFrom(priv, pubJwk) {
+    const pub = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: pubJwk.x, y: pubJwk.y }, ECDH_, false, []);
+    const ikm = await crypto.subtle.importKey('raw', await crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, priv, 256), 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: TE.encode('forge-acct-salt-v1'), info: TE.encode('forge-acct-v1') }, ikm, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+  async function sealTo(pubJwk, obj) {
+    const eph = await crypto.subtle.generateKey(ECDH_, true, ['deriveBits']), k = await aesFrom(eph.privateKey, pubJwk), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, await gzBytes(TE.encode(JSON.stringify(obj)))), e = await crypto.subtle.exportKey('jwk', eph.publicKey);
+    return { v: 1, alg: 'ECDH-ES+A256GCM+gzip', epk: { kty: 'EC', crv: 'P-256', x: e.x, y: e.y }, iv: u8b64(iv), ct: u8b64(ct) }; }
+  async function unsealMine(env) { const k = await aesFrom(ACCT.keys.ecdh, env.epk); return JSON.parse(TD.decode(await gunzBytes(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(env.iv) }, k, b64(env.ct)))))); }
+  async function pwKey(pw, salt, iter) { const base = await crypto.subtle.importKey('raw', TE.encode(pw), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+  async function wrapKeys(pw, privs) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pwKey(pw, salt, 310000), TE.encode(JSON.stringify(privs))); return { iter: 310000, salt: u8b64(salt), iv: u8b64(iv), ct: u8b64(ct) }; }
+  async function unwrapKeys(pw, w) {
+    const P = JSON.parse(TD.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(w.iv) }, await pwKey(pw, b64(w.salt), w.iter), b64(w.ct))));
+    [P.ecdh, P.ecdsa].forEach(j => { delete j.key_ops; delete j.ext; });
+    return { ecdh: await crypto.subtle.importKey('jwk', P.ecdh, ECDH_, false, ['deriveBits']), ecdsa: await crypto.subtle.importKey('jwk', P.ecdsa, ECDSA_, false, ['sign']), _p: P }; }
+  const IDB = (mode, fn) => new Promise((ok, no) => { const o = indexedDB.open('forge-acct', 1); o.onupgradeneeded = () => o.result.createObjectStore('s'); o.onerror = () => no(o.error);
+    o.onsuccess = () => { const t = o.result.transaction('s', mode), st = t.objectStore('s'), r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }; });
+  async function acctKeep() { try { sessionStorage.setItem('forge_acct', '1'); await IDB('readwrite', s => s.put({ me: ACCT.me, ecdh: ACCT.keys.ecdh, ecdsa: ACCT.keys.ecdsa }, 'session')); } catch (e) { } }
+  async function acctForget() { try { sessionStorage.removeItem('forge_acct'); await IDB('readwrite', s => s.delete('session')); } catch (e) { } }
+  async function acctRestore() { try { if (!sessionStorage.getItem('forge_acct')) { await acctForget(); return false; } const x = await IDB('readonly', s => s.get('session'));
+      if (!x || !x.me) return false; ACCT.me = x.me; ACCT.keys = { ecdh: x.ecdh, ecdsa: x.ecdsa }; document.body.classList.add('member'); return true; } catch (e) { return false; } }
+  async function acctServer() { if (ACCT.server) return ACCT.server; const r = await fetch('data/accounts/server.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('FORGE accounts are not switched on yet (no server key published)'); return (ACCT.server = await r.json()); }
+  async function fileReq(rid, env) {   // the site's Issues-only key (data/inbox.enc.json, opened with the site password); issue text is ciphertext
+    const cfg = await inboxCfg(); if (!cfg || !cfg.token) throw new Error('the site request key is not available'); const s = btoa(JSON.stringify(env)), P = [];
+    for (let i = 0; i < s.length; i += 60000) P.push(s.slice(i, i + 60000));
+    for (let i = 0; i < P.length; i++) { const res = await fetch('https://api.github.com/repos/' + cfg.repo + '/issues', { method: 'POST', headers: { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: `forge-req ${rid} ${i + 1}/${P.length}`, body: 'FORGE request (encrypted: only FORGE\'s server can read it)\n\n```\n' + P[i] + '\n```' }) });
+      if (!res.ok) throw new Error('GitHub ' + res.status); }
+    return rid; }
+  async function signedEnvelope(type, uid, payload, rid, signKey) { const srv = await acctServer(), msg = JSON.stringify({ type, uid, ts: new Date().toISOString(), rid, payload });
+    const sig = u8b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signKey, TE.encode(msg))); return sealTo(srv.ecdh, { msg, sig }); }
+  async function acctSend(type, payload, rid) { if (!ACCT.me) throw new Error('sign in to FORGE first'); rid = rid || crypto.randomUUID(); return fileReq(rid, await signedEnvelope(type, ACCT.me.uid, payload, rid, ACCT.keys.ecdsa)); }
+  async function acctSignIn(name, pw) {
+    const uid = await uidOf(name), r = await fetch('data/accounts/' + uid + '.enc.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error('No FORGE account with that username on the site yet. A new account appears after FORGE\'s relay processes the invite (up to ~15 min).');
+    const a = await dec(await r.json()); if (a.active === false) throw new Error('This account is deactivated. Ask the FORGE administrator.');
+    let k; try { k = await unwrapKeys(pw, a.wrap); } catch (e) { throw new Error('That password is not right.'); }
+    delete k._p; ACCT.me = { uid, username: a.username, role: a.role }; ACCT.keys = k; ACCT.data = null; await acctKeep(); document.body.classList.add('member'); await acctLoad(true); }
+  async function acctOut() { ACCT.me = null; ACCT.keys = null; ACCT.data = null; await acctForget(); document.body.classList.remove('member'); if (CUR) loadSlate(CUR); }
+  async function acctEnroll(code, name, pw) {
+    name = String(name).trim().toLowerCase(); if (!/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(name)) throw new Error('Username: 3-32 characters, a-z 0-9 . _ -');
+    if (String(pw).length < 10) throw new Error('Password: at least 10 characters.');
+    const uid = await uidOf(name), e = await crypto.subtle.generateKey(ECDH_, true, ['deriveBits']), s = await crypto.subtle.generateKey(ECDSA_, true, ['sign', 'verify']);
+    const pub = async k => { const j = await crypto.subtle.exportKey('jwk', k); return { kty: 'EC', crv: 'P-256', x: j.x, y: j.y }; }, prv = async k => { const j = await crypto.subtle.exportKey('jwk', k); delete j.key_ops; delete j.ext; return j; };
+    const payload = { invite: String(code).trim(), username: name, ecdh_pub: await pub(e.publicKey), ecdsa_pub: await pub(s.publicKey), wrap: await wrapKeys(pw, { ecdh: await prv(e.privateKey), ecdsa: await prv(s.privateKey) }) };
+    const rid = crypto.randomUUID(); await fileReq(rid, await signedEnvelope('enroll', uid, payload, rid, s.privateKey)); return rid; }
+  async function acctLoad(force) {   // this person's own results (data/u/<uid>.enc.json), decrypted with their key
+    if (!ACCT.me) return null; if (!force && ACCT.data && Date.now() - ACCT.loaded < 20000) return ACCT.data;
+    try { const r = await fetch('data/u/' + ACCT.me.uid + '.enc.json', { cache: 'no-cache' });
+      if (!r.ok) { try { const q = await fetch('data/accounts/' + ACCT.me.uid + '.enc.json', { cache: 'no-cache' }); const a = q.ok ? await dec(await q.json()) : null;   // deactivated or removed: sign out here too
+          if (!a || a.active === false) { await acctOut(); const m = $('#acctMsg'); if (m) { m.className = 'status err'; m.textContent = 'This account is deactivated. Ask the FORGE administrator.'; } return null; } } catch (e) { } }
+      ACCT.data = r.ok ? await unsealMine(await r.json()) : { builds: {}, fills: {}, canonical: {}, requests: {} }; ACCT.loaded = Date.now(); }
+    catch (e) { ACCT.data = ACCT.data || { builds: {}, fills: {}, canonical: {}, requests: {}, error: String(e.message || e) }; }
+    return ACCT.data; }
+  async function reqState(kind) {   // FORGE LINEUPS + fill request states: the signed-in person's own (accounts), else the owner's own (owner sign-in)
+    if (ACCT.me) { const d = (await acctLoad()) || {}; const R = Object.assign({}, kind === 'build' ? d.builds : d.fills);
+      Object.entries(d.requests || {}).forEach(([k, v]) => { if (v.state === 'refused' && !R[k] && ((kind === 'build' && v.type === 'build') || (kind === 'fill' && ['upload', 'fill'].includes(v.type)))) R[k] = { request_id: k, state: 'refused', reason: v.reason, seen_utc: v.decided_utc, received_utc: v.received_utc }; });
+      return { requests: R }; }
+    return getOwn(kind === 'build' ? 'build_requests' : 'fill_requests'); }
+  async function submitReq(type, payload, ownerFiles, ownerMsg) {   // -> {rid, how}; accounts first (no owner password needed), owner path kept for the owner
+    if (ACCT.me) { const rid = crypto.randomUUID(); await acctSend(type, payload, rid); return { rid, how: 'signed request ' + rid.slice(0, 8) }; }
+    if (OPW) { const c = await ghCommit(ownerFiles(), ownerMsg); return { how: 'commit ' + c.slice(0, 9) }; }
+    throw new Error('sign in to FORGE first'); }
+  function renderAcct() {
+    const el = $('#acctBox'); if (!el) return;
+    if (ACCT.me) { el.innerHTML = `<p class="note">Signed in to FORGE as <b>${esc(ACCT.me.username)}</b>${ACCT.me.role === 'admin' ? ' (administrator)' : ''} · <button type="button" class="linkbtn" id="acctOut">Sign out</button> · <button type="button" class="linkbtn" id="acctPw">Change password</button></p>`;
+      $('#acctOut').onclick = acctOut; $('#acctPw').onclick = acctChangePw; renderAdmin(); return; }
+    el.innerHTML = `<p class="note"><b>Sign in to FORGE</b> with your own account to build and fill production lineups.${OPW ? ' (You are signed in as owner: the owner path works too.)' : ''}</p>
+      <form id="acctIn" class="actions"><input id="acctU" autocomplete="username" placeholder="username" style="width:10em"><input id="acctP" type="password" autocomplete="current-password" placeholder="password" style="width:10em"><button class="btn primary">Sign in</button><span id="acctMsg" class="status"></span></form>
+      <details><summary class="note">Have an invite code? Create your account</summary><form id="acctNew" class="actions"><input id="acctC" placeholder="invite code" style="width:11em"><input id="acctNU" autocomplete="username" placeholder="choose a username" style="width:10em"><input id="acctNP" type="password" autocomplete="new-password" placeholder="password (10+ characters)" style="width:12em"><input id="acctNP2" type="password" autocomplete="new-password" placeholder="password again" style="width:10em"><button class="btn">Create account</button><span id="acctNMsg" class="status"></span></form>
+      <p class="note">Your password never leaves this device: it unlocks your own keys here. Nobody, including the FORGE administrator, can see your password, your entries or your filled files. The experimental browser optimizer is in <button type="button" class="btn small" data-go="builder">Lab</button>.</p></details>`;
+    $('#acctIn').onsubmit = async ev => { ev.preventDefault(); const m = $('#acctMsg'); m.className = 'status'; m.textContent = 'Signing in…';
+      try { await acctSignIn($('#acctU').value, $('#acctP').value); renderAcct(); if (CUR) loadSlate(CUR); } catch (e) { m.className = 'status err'; m.textContent = e.message; } };
+    $('#acctNew').onsubmit = async ev => { ev.preventDefault(); const m = $('#acctNMsg'); m.className = 'status';
+      if ($('#acctNP').value !== $('#acctNP2').value) { m.className = 'status err'; m.textContent = 'The two passwords differ.'; return; }
+      m.textContent = 'Making your keys and sending the request…';
+      try { await acctEnroll($('#acctC').value, $('#acctNU').value, $('#acctNP').value); m.className = 'status ok'; m.textContent = 'Sent. FORGE\'s relay checks the invite and makes the account on its next run (up to ~15 min); then sign in above with this username and password.'; }
+      catch (e) { m.className = 'status err'; m.textContent = e.message; } };
+    $$('[data-go]', el).forEach(b => b.onclick = () => show(b.dataset.go)); }
+  async function acctChangePw() {
+    const old = prompt('Current password'); if (!old) return; const nw = prompt('New password (10+ characters)'); if (!nw || nw.length < 10) return alert('Password: at least 10 characters.');
+    try { const r = await fetch('data/accounts/' + ACCT.me.uid + '.enc.json', { cache: 'no-cache' }), a = await dec(await r.json()), k = await unwrapKeys(old, a.wrap);
+      await acctSend('rewrap', { wrap: await wrapKeys(nw, k._p) }); alert('Sent. The new password works after FORGE\'s relay processes it (up to ~15 min); until then the current one does.'); }
+    catch (e) { alert('Not changed: ' + (e.message || 'the current password is not right')); } }
+  async function renderAdmin() {   // administrators only: invites and accounts (the relay refuses these requests from anyone else)
+    const el = $('#acctAdmin'); if (!el) return; if (!ACCT.me || ACCT.me.role !== 'admin') { el.hidden = true; return; } el.hidden = false;
+    const d = await acctLoad(), A = (d && d.admin) || { users: [], invites: [] };
+    el.innerHTML = `<h3 class="subh" style="margin-top:0">FORGE accounts (administrator)</h3>
+      <div class="actions"><select id="admRole"><option value="user">tester / user</option><option value="admin">administrator</option></select><input id="admLabel" placeholder="who it is for (note)" style="width:12em"><button type="button" class="btn" id="admInv">Make an invite code</button><span id="admMsg" class="status"></span></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Account</th><th>Role</th><th>Since</th><th class="n">Builds</th><th class="n">Fills</th><th></th></tr></thead><tbody>
+      ${A.users.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.role)}</td><td>${etTime(u.created_utc)}</td><td class="n">${u.builds}</td><td class="n">${u.fills}</td><td>${u.uid === ACCT.me.uid ? 'you' : `<button type="button" class="btn small" data-act="${esc(u.uid)}" data-on="${u.active ? 0 : 1}">${u.active ? 'Deactivate' : 'Reactivate'}</button>`}</td></tr>`).join('')}</tbody></table></div>
+      <p class="note">Invites: ${A.invites.length ? A.invites.map(i => `${esc(i.label || i.id)} (${esc(i.role)}, ${i.used ? 'used' : 'expires ' + etTime(i.expires_utc)})`).join(' · ') : 'none'}. Administrators manage accounts; they cannot open anyone's entries or files.</p>`;
+    $('#admInv').onclick = async () => { const m = $('#admMsg'), raw = u8b64(crypto.getRandomValues(new Uint8Array(9))).replace(/[+/=]/g, 'x'), code = raw.slice(0, 4) + '-' + raw.slice(4, 8) + '-' + raw.slice(8, 12);
+      try { await acctSend('invite', { code_hash: hex(await crypto.subtle.digest('SHA-256', TE.encode('forge-invite|' + code))), role: $('#admRole').value, hours: 72, label: $('#admLabel').value });
+        m.className = 'status ok'; m.innerHTML = `Invite code <b><code>${esc(code)}</code></b>: give it to the person. It works once, for 72 h, after FORGE's relay processes it (up to ~15 min). It is shown only now.`; }
+      catch (e) { m.className = 'status err'; m.textContent = e.message; } };
+    $$('[data-act]', el).forEach(b => b.onclick = async () => { try { await acctSend('deactivate', { uid: b.dataset.act, active: b.dataset.on === '1' }); b.disabled = true; b.textContent = 'sent'; } catch (e) { alert(e.message); } }); }
+  acctRestore().then(ok => { if (ok) { renderAcct(); acctLoad(true).then(() => { if (CUR) loadSlate(CUR); }); } });
   // (2026-11-25, one source of truth) entries upload -> inbox/dkentries (fill.yml fills with the production build) -> data/fills.owner.enc.json
   // ---------------------------------------------------------------- (2026-12-10) Build & Enter: ONE production action
   // FORGE LINEUPS = FORGE's canonical production build, made on the server by tools/canonical_build.py (the exact production fill path,
@@ -3009,13 +3127,14 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     if ((c.status_checked_utc || null) !== st) return `player statuses were checked again (${st}) after this build (${c.status_checked_utc})`; return null; }
   async function loadCanonical(id) {
     CANON = null; if (BE.sid !== id) { BE.sid = id; BE.build = null; BE.req = null; BE.pre = null; if ($('#bePre')) $('#bePre').innerHTML = ''; }   // a new slate starts clean; the same slate keeps your file and build
-    if (OPW && ENC) { try { const r = await fetch('data/' + id + '.canonical.owner.enc.json', { cache: 'no-cache' }); if (r.ok) CANON = (await odec(await r.json())).canonical; } catch (e) { CANON = null; } }
+    if (ACCT.me && ENC) { const d = await acctLoad(true); CANON = ((d && d.canonical) || {})[id] || null; }   // (accounts) the lineups of this person's own builds
+    else if (OPW && ENC) { try { const r = await fetch('data/' + id + '.canonical.owner.enc.json', { cache: 'no-cache' }); if (r.ok) CANON = (await odec(await r.json())).canonical; } catch (e) { CANON = null; } }
     renderBE();
   }
   function renderBE(msg) {
-    const box = $('#canonBox'), gate = $('#beGate'); if (!box || !D) return; if (gate) gate.hidden = !!OPW;
+    const box = $('#canonBox'); renderAcct(); if (!box || !D) return;
     const c = CANON, kind = String(D.slate.kind || ''), keys = c && c.lineups ? Object.keys(c.lineups) : [];
-    const head = `<p class="note">Slate <b>${esc(D.slate.id)}</b> · ${esc(FMT_LABEL(kind))} · production default <b>${esc((c && c.config) || 'not built yet')}</b>${c && c.version ? ' (' + esc(c.version) + ')' : ''}. The default is set by FORGE's configuration, not on this page: nothing here can change the strategy.</p>`;
+    const head = `<p class="note">Slate <b>${esc(D.slate.id)}</b> · ${esc(FMT_LABEL(kind))} · production default <b>${esc((c && c.config) || (ACCT.me ? 'shown with your first FORGE LINEUPS on this slate' : 'not built yet'))}</b>${c && c.version ? ' (' + esc(c.version) + ')' : ''}. The default is set by FORGE's configuration, not on this page: nothing here can change the strategy.</p>`;
     const nDef = BE.n || Math.min(20, (c && keys.length && c.lineups[keys[0]].length) || 20);
     box.innerHTML = head + `<div class="actions">
       <label class="note">Lineups <input id="beN" type="number" min="1" max="150" value="${nDef}" style="width:5em"></label>
@@ -3043,15 +3162,15 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const n = Math.max(1, Math.min(150, +$('#beN').value || 1)), k = $('#beKind') ? $('#beKind').value : Object.keys((CANON && CANON.lineups) || { 'every contest': 1 })[0], force = !!($('#beForce') && $('#beForce').checked);
     BE.n = n; BE.kind = k; BE.build = null; const rid = crypto.randomUUID(), t = new Date().toISOString();
     $('#beOut').innerHTML = '<p class="status">Sending your build request to FORGE…</p>';
-    try { const c = await ghCommit([{ path: 'requests/build/' + rid + '.json', text: JSON.stringify({ request_id: rid, slate: D.slate.id, n, kind: k, force, asked_client_utc: t }) + '\n' }], 'FORGE LINEUPS ' + D.slate.id + ' n=' + n + (force ? ' force' : '') + ' ' + rid);
-      BE.req = rid; BE.sent = { at: t, commit: c.slice(0, 9) }; try { sessionStorage.setItem('forge_be_req_' + D.slate.id, rid); } catch (e) {} pollReq();
+    try { const q = await submitReq('build', { slate: D.slate.id, n, kind: k, force, asked_client_utc: t }, () => [{ path: 'requests/build/' + rid + '.json', text: JSON.stringify({ request_id: rid, slate: D.slate.id, n, kind: k, force, asked_client_utc: t }) + '\n' }], 'FORGE LINEUPS ' + D.slate.id + ' n=' + n + (force ? ' force' : '') + ' ' + rid);
+      const id_ = q.rid || rid; BE.req = id_; BE.sent = { at: t, commit: q.how }; try { sessionStorage.setItem('forge_be_req_' + D.slate.id, id_); } catch (e) {} pollReq();
     } catch (e) { $('#beOut').innerHTML = `<p class="status err">Could not send the build request (${esc(e.message)}). Nothing was built.</p>`; }
   }
   async function pollReq() {
-    if (!BE.req) return; clearTimeout(BE.poll); const T = await getOwn('build_requests'), s = ((T && T.requests) || {})[BE.req] || {};
+    if (!BE.req) return; clearTimeout(BE.poll); const T = await reqState('build'), s = ((T && T.requests) || {})[BE.req] || {};
     const step = (on, done, label, t) => `<li class="${done ? 'done' : on ? 'on' : ''}">${label}${t ? ' <span class="note">' + t + '</span>' : ''}</li>`, fin = ['built', 'reused', 'failed', 'refused', 'expired'].includes(s.state);
     $('#beOut').innerHTML = `<p class="note">Build request <code>${esc(BE.req.slice(0, 8))}</code> · ${BE.n} lineups${BE.sent ? ' · sent ' + etTime(BE.sent.at) : ''}</p><ol class="bestatus">
-      ${step(true, true, 'Request committed to FORGE', BE.sent ? 'commit ' + esc(BE.sent.commit) : '')}
+      ${step(true, true, 'Request sent to FORGE', BE.sent ? esc(BE.sent.commit) : '')}
       ${step(!s.state, !!s.state, s.state ? 'Received by the FORGE relay' : 'Waiting for the FORGE relay', s.state ? etTime(s.received_utc || s.seen_utc) : (BE.sent ? `${mins(BE.sent.at)} min so far · the relay runs every 15 min (hourly overnight)` : ''))}
       ${step(s.state === 'checking inputs', !!s.inputs_checked_utc, 'DraftKings capture + status refresh + input check', s.inputs_checked_utc ? etTime(s.inputs_checked_utc) + (s.input_steps && Object.values(s.input_steps).some(v => /FAILED|skipped/.test(v)) ? ' · some steps failed or were skipped (see below)' : '') : '')}
       ${s.state === 'reused' ? step(true, true, `Inputs unchanged: verified current production build <code>${esc(s.record_id)}</code> used (not rebuilt)`, etTime(s.built_utc)) : step(s.state === 'building', ['built', 'failed'].includes(s.state), 'Production build (tools/canonical_build.py)', s.build_started_utc ? etTime(s.build_started_utc) : '')}
@@ -3112,37 +3231,39 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       ${C.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.id)}</td><td class="n">${esc(c.fee)}</td><td class="n">${c.n}</td><td class="n">${c.filled}</td><td>lineups #1-${c.n}${b ? ' of build ' + esc(b.record_id) : ''}</td></tr>`).join('')}</tbody></table></div>
       <p class="note"><b>${esc(name)}</b>: ${FMT_LABEL(fmt)}, ${E.length} entries in ${C.length} contest${C.length > 1 ? 's' : ''}, ${hit} of ${fileIds.length} players on this slate. <b>Every entry is filled; ${filled} entr${filled === 1 ? 'y that already has a lineup gets' : 'ies that already have a lineup get'} it replaced.</b> Entry IDs, contests, fees and row order are kept. Filling only some entries is not available yet.</p>
       ${warn.map(w => `<p class="status">${esc(w)}</p>`).join('')}${bad.map(w => `<p class="status err">${esc(w)}</p>`).join('')}
-      ${bad.length ? '' : `<button type="button" class="btn primary" id="beSend">Send to FORGE to fill with build ${esc(b.record_id)}</button>`}`;
+      ${bad.length ? '' : `<button type="button" class="btn primary" id="beSend">Send to FORGE to fill with build …${esc(b.record_id.slice(-8))}</button>`}`;
     if (!bad.length) $('#beSend').onclick = () => sendDKEntries(new File([text], name, { type: 'text/csv' }), { build_record_id: b.record_id, build_request_id: b.request_id, build_kind: b.kind, build_n: b.n });
   }
   if ($('#beFile')) $('#beFile').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) precheck(await f.text(), f.name); ev.target.value = ''; });
   async function sendDKEntries(file, link) {
     const st = $('#flStatus'); const say = (m, err) => { if (st) { st.className = 'status' + (err ? ' err' : ''); st.textContent = m; } };
     try {
-      if (!OPW) return say('Sign in as owner first (footer: Owner sign-in).', true);
+      if (!OPW && !ACCT.me) return say('Sign in to FORGE first (top of this page).', true);
       const csv = await file.text(); if (!/Entry ID/.test(csv)) return say('That is not a DraftKings entries file (no Entry ID column).', true);
       const d = new Date(), day = new Date(d.getTime() - 5 * 36e5).toISOString().slice(0, 10), path = 'inbox/dkentries/' + day + '_' + d.getTime() + '_' + file.name.replace(/[^A-Za-z0-9._-]/g, '_').replace(/\.csv$/i, '') + '.csv';
       const rid = crypto.randomUUID(), man = JSON.stringify(Object.assign({ request_id: rid, filename: file.name, file_sha256: await sha256hex(csv), selection: 'all', asked_client_utc: d.toISOString() }, link || {})) + '\n';
-      say('Sending to FORGE…'); const c = await ghCommit([{ path, text: csv }, { path: path.replace(/\.csv$/, '.request.json'), text: man }], 'entries to fill: ' + path + ' request ' + rid);
-      BE.sentFill = { rid, at: d.toISOString(), commit: c.slice(0, 9) }; say(`Sent ${etTime(d.toISOString())} (request ${rid.slice(0, 8)}). Step 3 follows it.`); pollFills();
+      say('Sending to FORGE…'); const bytes = new Uint8Array(await file.arrayBuffer());
+      const q = await submitReq('upload', Object.assign({ filename: file.name, csv_b64: u8b64(bytes), file_sha256: hex(await crypto.subtle.digest('SHA-256', bytes)), selection: 'all', asked_client_utc: d.toISOString() }, link || {}),
+        () => [{ path, text: csv }, { path: path.replace(/\.csv$/, '.request.json'), text: man }], 'entries to fill: ' + path + ' request ' + rid);
+      const id_ = q.rid || rid; BE.sentFill = { rid: id_, at: d.toISOString(), commit: q.how }; say(`Sent ${etTime(d.toISOString())} (request ${id_.slice(0, 8)}). Step 3 follows it.`); pollFills();
     } catch (e) { say('Could not send: ' + e.message, true); }
   }
   async function refillUpload(upRid) {   // an earlier upload, filled with the build you just made: no new upload
     const b = BE.build; if (!b) return; const rid = crypto.randomUUID(), t = new Date().toISOString();
-    try { const c = await ghCommit([{ path: 'requests/fill/' + rid + '.json', text: JSON.stringify({ request_id: rid, upload_request_id: upRid, build_record_id: b.record_id, build_request_id: b.request_id, asked_client_utc: t }) + '\n' }], 'fill earlier upload ' + upRid + ' with ' + b.record_id + ' ' + rid);
-      BE.sentFill = { rid, at: t, commit: c.slice(0, 9) }; pollFills(); $('#beStep3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try { const q = await submitReq('fill', { upload_request_id: upRid, build_record_id: b.record_id, build_request_id: b.request_id, asked_client_utc: t }, () => [{ path: 'requests/fill/' + rid + '.json', text: JSON.stringify({ request_id: rid, upload_request_id: upRid, build_record_id: b.record_id, build_request_id: b.request_id, asked_client_utc: t }) + '\n' }], 'fill earlier upload ' + upRid + ' with ' + b.record_id + ' ' + rid);
+      BE.sentFill = { rid: q.rid || rid, at: t, commit: q.how }; pollFills(); $('#beStep3').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) { alert('Could not send: ' + e.message); }
   }
   async function renderUploads() {   // your earlier uploads for this slate, kept on the server: fill one with the build above
-    const el = $('#beUploads'); if (!el || !D) return; const T = await getOwn('fill_requests'), R = Object.values((T && T.requests) || {}).filter(r => r.slate === D.slate.id && r.upload && !r.upload_request_id);
+    const el = $('#beUploads'); if (!el || !D) return; const T = await reqState('fill'), R = Object.values((T && T.requests) || {}).filter(r => r.slate === D.slate.id && r.upload && !r.upload_request_id);
     el.innerHTML = !R.length ? '' : `<p class="note"><b>Already uploaded for this slate</b> (kept unchanged on FORGE's server):</p>` + R.sort((a, b) => (b.seen_utc || '').localeCompare(a.seen_utc || '')).map(r => `<p class="note">${esc(r.original_filename || r.upload)} · received ${etTime(r.received_utc || r.seen_utc)} · ${BE.build ? `<button type="button" class="btn small" data-refill="${esc(r.request_id)}">Fill it with build ${esc(BE.build.record_id.slice(-8))}</button>` : 'press FORGE LINEUPS to fill it with a new build'}</p>`).join('');
     $$('[data-refill]', el).forEach(x => x.onclick = () => refillUpload(x.dataset.refill));
   }
   // ---- step 3: what FORGE's server filled; a download only for a validated file that is the build you made and matches the server checksum
   function pollFills() { clearTimeout(BE.fpoll); const go = async () => { await renderFills(); const T = BE.lastFills, r = BE.sentFill && T && T[BE.sentFill.rid]; if (!r || !['ready', 'failed', 'refused'].includes(r.state)) BE.fpoll = setTimeout(go, 30000); }; go(); }
   async function renderFills() {
-    const el = $('#fills'); if (!el || !OPW || !ENC) return;
-    const T = await getOwn('fill_requests'), R = (T && T.requests) || {}; BE.lastFills = R;
+    const el = $('#fills'); if (!el || !(OPW || ACCT.me) || !ENC) return;
+    const T = await reqState('fill'), R = (T && T.requests) || {}; BE.lastFills = R;
     const K = Object.keys(R).filter(k => !D || !R[k].slate || R[k].slate === D.slate.id || (BE.sentFill && k === BE.sentFill.rid)).sort((a, b) => (R[b].seen_utc || '').localeCompare(R[a].seen_utc || ''));
     let html = BE.sentFill && !R[BE.sentFill.rid] ? `<div class="fillrow"><b>Request ${esc(BE.sentFill.rid.slice(0, 8))}</b> · sent ${etTime(BE.sentFill.at)} · waiting for the FORGE relay: ${mins(BE.sentFill.at)} min so far (it runs every 15 min, hourly overnight)</div>` : '';
     if (!K.length && !html) { el.innerHTML = '<p class="note">No entries requests for this slate yet.</p>'; return; }
