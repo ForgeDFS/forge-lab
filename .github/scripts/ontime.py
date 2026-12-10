@@ -32,13 +32,15 @@ def inbox_watch():
     try: L = req(f'/repos/{REPO}/contents/inbox/dkentries?ref=main')
     except Exception as e: print('inbox read failed', str(e)[:60]); return
     names = {x['name'] for x in L if x.get('name', '').endswith('.csv')}
+    try: names |= {'build/' + x['name'] for x in req(f'/repos/{REPO}/contents/requests/build?ref=main') if x.get('name', '').endswith('.json')}   # (2026-12-10) FORGE LINEUPS requests -> the same news job runs tools/build_requests.py
+    except Exception: pass   # no requests/build folder yet
     new = names - SEEN; first = not SEEN; SEEN.update(names)
     if new and not first:
         try: lab_dispatch('both'); print(now().strftime('%H:%M:%SZ'), 'new entries upload -> fill started')
         except Exception as e: print('fill dispatch failed', str(e)[:100])
     elif first and new:
         today = (now() - dt.timedelta(hours=5)).strftime('%Y-%m-%d')
-        if any(n.startswith(today) for n in new):
+        if any(n.startswith(today) or n.startswith('build/') for n in new):
             try: lab_dispatch('both'); print('uploads waiting at start -> fill started')
             except Exception as e: print('fill dispatch failed', str(e)[:100])
 def fingerprint(url):
