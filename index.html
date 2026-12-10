@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="a460c3f50d42"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="791b2916c2e8"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -3044,7 +3044,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const a = await dec(await r.json()); if (a.active === false) throw new Error('This account is deactivated. Ask the FORGE administrator.');
     let k; try { k = await unwrapKeys(pw, a.wrap); } catch (e) { throw new Error('That password is not right.'); }
     delete k._p; ACCT.me = { uid, username: a.username, role: a.role }; ACCT.keys = k; ACCT.data = null; await acctKeep(); document.body.classList.add('member'); await acctLoad(true); }
-  async function acctOut() { ACCT.me = null; ACCT.keys = null; ACCT.data = null; await acctForget(); document.body.classList.remove('member'); if (CUR) loadSlate(CUR); }
+  async function acctOut() { const _b = $('#acctBox'); if (_b) _b.dataset.mode = ''; ACCT.me = null; ACCT.keys = null; ACCT.data = null; await acctForget(); document.body.classList.remove('member'); if (CUR) loadSlate(CUR); }
   async function acctEnroll(code, name, pw) {
     name = String(name).trim().toLowerCase(); if (!/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(name)) throw new Error('Username: 3-32 characters, a-z 0-9 . _ -');
     if (String(pw).length < 10) throw new Error('Password: at least 10 characters.');
@@ -3071,12 +3071,15 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     throw new Error('sign in to FORGE first'); }
   function renderAcct() {
     const el = $('#acctBox'); if (!el) return;
+    const mode = ACCT.me ? 'in:' + ACCT.me.uid : 'out:' + (OPW ? 1 : 0);   // (2026-12-10, FORGE: "you can not click on that") never redraw the
+    if (el.dataset.mode === mode && !ACCT.me) return; el.dataset.mode = mode;   // sign-in / create-account form under the person: refreshes kept closing it and clearing typing
     if (ACCT.me) { el.innerHTML = `<p class="note">Signed in to FORGE as <b>${esc(ACCT.me.username)}</b>${ACCT.me.role === 'admin' ? ' (administrator)' : ''} · <button type="button" class="linkbtn" id="acctOut">Sign out</button> · <button type="button" class="linkbtn" id="acctPw">Change password</button></p>`;
       $('#acctOut').onclick = acctOut; $('#acctPw').onclick = acctChangePw; renderAdmin(); return; }
     el.innerHTML = `<p class="note"><b>Sign in to FORGE</b> with your own account to build and fill production lineups.${OPW ? ' (You are signed in as owner: the owner path works too.)' : ''}</p>
       <form id="acctIn" class="actions"><input id="acctU" autocomplete="username" placeholder="username" style="width:10em"><input id="acctP" type="password" autocomplete="current-password" placeholder="password" style="width:10em"><button class="btn primary">Sign in</button><span id="acctMsg" class="status"></span></form>
-      <details><summary class="note">Have an invite code? Create your account</summary><form id="acctNew" class="actions"><input id="acctC" placeholder="invite code" style="width:11em"><input id="acctNU" autocomplete="username" placeholder="choose a username" style="width:10em"><input id="acctNP" type="password" autocomplete="new-password" placeholder="password (10+ characters)" style="width:12em"><input id="acctNP2" type="password" autocomplete="new-password" placeholder="password again" style="width:10em"><button class="btn">Create account</button><span id="acctNMsg" class="status"></span></form>
-      <p class="note">Your password never leaves this device: it unlocks your own keys here. Nobody, including the FORGE administrator, can see your password, your entries or your filled files. The experimental browser optimizer is in <button type="button" class="btn small" data-go="builder">Lab</button>.</p></details>`;
+      <p><button type="button" class="btn" id="acctNewBtn">Have an invite code? Create your account</button></p><div id="acctNewBox" hidden><form id="acctNew" class="actions"><input id="acctC" placeholder="invite code" style="width:11em"><input id="acctNU" autocomplete="username" placeholder="choose a username" style="width:10em"><input id="acctNP" type="password" autocomplete="new-password" placeholder="password (10+ characters)" style="width:12em"><input id="acctNP2" type="password" autocomplete="new-password" placeholder="password again" style="width:10em"><button class="btn">Create account</button><span id="acctNMsg" class="status"></span></form>
+      <p class="note">Your password never leaves this device: it unlocks your own keys here. Nobody, including the FORGE administrator, can see your password, your entries or your filled files. The experimental browser optimizer is in <button type="button" class="btn small" data-go="builder">Lab</button>.</p></div>`;
+    $('#acctNewBtn').onclick = () => { const x = $('#acctNewBox'); x.hidden = !x.hidden; if (!x.hidden) $('#acctC').focus(); };
     $('#acctIn').onsubmit = async ev => { ev.preventDefault(); const m = $('#acctMsg'); m.className = 'status'; m.textContent = 'Signing in…';
       try { await acctSignIn($('#acctU').value, $('#acctP').value); renderAcct(); if (CUR) loadSlate(CUR); } catch (e) { m.className = 'status err'; m.textContent = e.message; } };
     $('#acctNew').onsubmit = async ev => { ev.preventDefault(); const m = $('#acctNMsg'); m.className = 'status';
