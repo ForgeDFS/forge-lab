@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="2dcba9ec9179"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="bb5f40d11282"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -582,6 +582,34 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
 .todo-sum .todo-need b{color:#e74c3c;font-size:1.3em}.todo-sum .todo-done b{color:#2ecc71;font-size:1.3em}.todo-sum .todo-opt b{font-size:1.3em}
 .todo-got .tdot{background:#2d6cdf!important;color:#fff!important;border:none!important}.todo-got .tname a{color:#8aa4c8}.gotlbl{color:#5b8def}.todo-sum .todo-gotsum b{color:#5b8def;font-size:1.3em}
 .todo-dlall{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
+
+/* (2026-12-10) Build & Enter + Lab */
+.be .appbox, #beGate { max-width: none; } .bestep { margin-bottom: 14px; } .bestep.hl { outline: 2px solid var(--accent, #4c8dff); outline-offset: 2px; }
+.bestepn { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent, #4c8dff); color: #fff; font-size: 13px; margin-right: 8px; }
+.bestatus { margin: 8px 0 0 18px; padding: 0; font-size: 13px; } .bestatus li { margin: 4px 0; opacity: .55; } .bestatus li.on, .bestatus li.done { opacity: 1; } .bestatus li.done::marker { content: '✓  '; } .bestatus li.bad { opacity: 1; color: var(--bad, #ff6b6b); }
+.fillrow { border-top: 1px solid var(--line, #2a3441); padding: 10px 0; font-size: 13px; } .fillrow.bad { color: var(--muted, #a9b4c2); }
+.xbanner { border-left: 3px solid #e3a008; } .bevalid { display: grid; grid-template-columns: 9em 1fr; gap: 4px 12px; font-size: 13px; margin: 8px 0; } .bevalid dt { font-weight: 600; } .status.ok { color: inherit; }
+
+/* (2026-12-10 phase 5) player tables: core columns always, one column group at a time, ▸ = the full line; phones: cards */
+#nbaTable .ng-stat, #nbaTable .ng-eng { display: none; }
+body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng-eng { display: table-cell; }
+#nbaTable th, #ctable th, #ptable th { position: sticky; top: 0; z-index: 1; background: var(--panel, var(--bg, #fff)); }
+.xc { width: 28px; padding-left: 4px !important; padding-right: 0 !important; } .xb { background: none; border: 0; color: inherit; cursor: pointer; font-size: 14px; padding: 2px 6px; }
+.xrow td { background: var(--panel2, rgba(127,127,127,.06)); } .xdl { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 18px; margin: 6px 0; font-size: 13px; }
+.xdl dt { font-size: 12px; opacity: .7; } .xdl dd { margin: 0; font-variant-numeric: tabular-nums; }
+#nbaCols { margin-left: 4px; }
+@media (max-width: 720px) {
+  #p-players .tbl-wrap { overflow: visible; }
+  #p-players table#nbaTable, #p-players table#ctable { display: block; } #p-players #nbaTable thead, #p-players #ctable thead { display: none; }
+  #p-players #nbaTable tbody, #p-players #ctable tbody { display: grid; gap: 10px; }
+  #p-players #nbaTable tbody tr:not(.xrow), #p-players #ctable tbody tr { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px 10px; padding: 10px 12px; border: 1px solid var(--line, #2a3441); border-radius: 10px; }
+  #p-players #nbaTable td, #p-players #ctable td { display: block; padding: 0 !important; border: 0 !important; text-align: left !important; font-size: 13px; }
+  #p-players #nbaTable td.who, #p-players #ctable td:first-child { grid-column: 1 / -1; max-width: none; font-size: 14px; } #p-players #nbaTable td.xc { grid-column: 3; grid-row: 1; justify-self: end; width: auto; }
+  #p-players #nbaTable td[data-label]::before, #p-players #ctable td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; opacity: .65; }
+  #p-players #nbaTable .ng-stat, #p-players #nbaTable .ng-eng { display: none !important; }
+  #p-players #nbaTable tr.xrow { display: block; } #p-players #nbaTable tr.xrow td { display: block; }
+}
+@media (max-width: 720px) { #sportPicker { max-width: calc(100vw - 190px); min-width: 0; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; } #sportPicker::-webkit-scrollbar { display: none; } }   /* (phase 5) the sport strip scrolls inside itself; the page never scrolls sideways */
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -600,16 +628,11 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
     <button type="button" class="iconbtn" id="refreshBtn" title="Load the newest FORGE site and data" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
   </header>
   <nav class="tabs" role="tablist" aria-label="Sections">
-    <button class="tab" role="tab" id="tab-slate" aria-selected="true" data-p="slate" data-grp="how alerts">Slate<b class="badge" id="ovlBadge" hidden></b></button>
-    <button class="tab" role="tab" id="tab-players" aria-selected="false" data-p="players">Players</button>
-    <button class="tab" role="tab" id="tab-props" aria-selected="false" data-p="props">Props</button>
-    <button class="tab" role="tab" id="tab-builder" aria-selected="false" data-p="builder">Build</button>
-    <button class="tab" role="tab" id="tab-sims" aria-selected="false" data-p="sims">Sims</button>
-    <button class="tab" role="tab" id="tab-hub" aria-selected="false" data-p="hub">Hub</button>
-    <button class="tab" role="tab" id="tab-dk" aria-selected="false" data-p="dk">Entries</button>
-    <button class="tab" role="tab" id="tab-recap" aria-selected="false" data-p="recap">Last night</button>
-    <button class="tab" role="tab" id="tab-real" aria-selected="false" data-p="real">Real results</button>
-    <button class="tab" role="tab" id="tab-record" aria-selected="false" data-p="record" data-grp="lineups past">Results</button>
+    <button class="tab" role="tab" id="tab-slate" aria-selected="true" data-p="slate" data-grp="hub alerts">Today<b class="badge" id="ovlBadge" hidden></b></button>
+    <button class="tab" role="tab" id="tab-players" aria-selected="false" data-p="players" data-grp="props sims">Players</button>
+    <button class="tab" role="tab" id="tab-enter" aria-selected="false" data-p="enter">Build &amp; Enter</button>
+    <button class="tab" role="tab" id="tab-record" aria-selected="false" data-p="record" data-grp="lineups past recap real">Results</button>
+    <button class="tab" role="tab" id="tab-lab" aria-selected="false" data-p="lab" data-grp="builder dk how">Lab</button>
   </nav>
 </div>
 <div class="wrap">
@@ -633,11 +656,12 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
   <div class="rpbanner" id="rpBanner" hidden></div>
 
   <section class="panel" id="p-slate">
+    <div class="seg subnav" role="group" aria-label="Today"><button type="button" data-go="slate" aria-pressed="false">Slate overview</button><button type="button" data-go="hub" aria-pressed="false">Hub</button></div>
     <div id="morningBanner"></div>
     <div class="start" id="startCard" hidden><h3>Start here <button class="btn small" id="startX" type="button">Got it</button></h3><ol>
       <li><b>Pick a slate</b> at the top: NBA or NFL, then a Classic slate, a Showdown or Tiers.</li>
-      <li><b>Build</b> and press <b>Forge lineups</b>. It starts on FORGE Pick, the settings FORGE enters with.</li>
-      <li><b>Entries</b> walks you through getting the lineups into your DraftKings contests, from your phone.</li>
+      <li><b>Build &amp; Enter</b>: press <b>FORGE LINEUPS</b> for FORGE's production lineups, then upload your DraftKings entries file and download it filled.</li>
+      <li><b>Lab</b> holds the experimental optimizer and research tools (not production).</li>
       <li><b>Results</b> shows how FORGE has done on real contests and lets you replay past contests.</li></ol>
     </div>
     <div class="brief">
@@ -656,6 +680,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
   </section>
 
   <section class="panel" id="p-players" hidden>
+    <div class="seg subnav" role="group" aria-label="Players"><button type="button" data-go="players" aria-pressed="false">Players</button><button type="button" data-go="props" aria-pressed="false">Props</button><button type="button" data-go="sims" aria-pressed="false">Sims</button></div>
     <div class="cl-only">
       <details class="about"><summary>About these numbers</summary>
       <p class="lede">Classic main slate: 9 players, $50,000. Projections come from DraftKings and FanDuel player props converted to DraftKings points. Players without enough prop lines get a salary-based number and are tagged. Games with no lines yet have no projections.</p>
@@ -670,8 +695,11 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
     <details class="viz" id="nbaTeamBox" open hidden><summary>Teams: who gets the minutes and the points</summary><div id="nbaTeams"></div></details>
     <details class="viz" id="nbaRangeBox" open hidden><summary>Floor to ceiling: each player's simulated range</summary><div id="nbaRange"></div></details>
     
-    <div class="toolbar"><input type="search" id="nbaSearch" placeholder="Search players" aria-label="Search players"><select id="nbaGame" aria-label="Game"></select><span class="note" id="nbaCount"></span></div>
-    <div class="tbl-wrap"><table id="nbaTable"><thead><tr><th data-k="name">Player</th><th>Pos</th><th data-k="team">Team</th><th data-k="game">Game</th><th class="n" data-k="sal">Salary</th><th class="n" data-k="proj">Proj</th><th class="n" data-k="a15_xp" title="The projection FORGE's NBA Classic default (A15) builds with: frozen minutes x chance to play x per-minute rates; sportsbook lines where posted">Build proj</th><th class="n" data-k="a15_min" title="A15 projected minutes if he plays (frozen minutes model M5)">Min</th><th class="n" data-k="value">Value</th><th class="n" data-k="pts">PTS</th><th class="n" data-k="reb">REB</th><th class="n" data-k="ast">AST</th><th class="n" data-k="tpm">3PM</th><th class="n" data-k="stl">STL</th><th class="n" data-k="blk">BLK</th><th class="n" title="Turnovers: FORGE engine (no book posts them)">TOV</th><th class="n" data-k="dd">DD%</th><th class="n" title="FORGE's own engine: box scores x minutes x pace x opponent, every stat. Shown for reference; not used in builds yet">Engine</th><th class="n" title="Chance he plays (FORGE engine)">Plays</th><th class="n sdcol" data-k="cpt_sal">CPT $</th><th class="n sdcol" data-k="p_top">Top scorer</th><th>Out</th></tr></thead><tbody></tbody></table></div>
+    <div class="toolbar"><input type="search" id="nbaSearch" placeholder="Search players" aria-label="Search players"><select id="nbaGame" aria-label="Game"></select><div class="seg" id="nbaCols" role="group" aria-label="Columns"><button type="button" data-v="stat" aria-pressed="true">Stat lines</button><button type="button" data-v="eng" aria-pressed="false">FORGE engine</button><button type="button" data-v="core" aria-pressed="false">Core only</button></div><span class="note" id="nbaCount"></span></div>
+    <p class="note">Every value is one click away: ▸ opens a player's full line (all stats, engine, chance to play, why, status). Excluding players for a build is in Lab &rarr; Experimental builder.</p>
+    <div class="tbl-wrap"><table id="nbaTable"><thead><tr><th class="xc" aria-label="Details"></th><th data-k="name">Player</th><th>Pos</th><th class="n" data-k="sal">Salary</th><th class="n" data-k="proj">Proj</th><th class="n" data-k="a15_xp" title="The projection FORGE's NBA Classic default (A15) builds with: frozen minutes x chance to play x per-minute rates; sportsbook lines where posted">A15</th><th class="n" data-k="a15_min" title="A15 projected minutes if he plays (frozen minutes model M5)">Min</th><th class="n" data-k="value">Value</th><th class="n sdcol" data-k="cpt_sal">CPT $</th><th class="n sdcol" data-k="p_top">Top scorer</th>
+      <th class="n ng-stat" data-k="pts">PTS</th><th class="n ng-stat" data-k="reb">REB</th><th class="n ng-stat" data-k="ast">AST</th><th class="n ng-stat" data-k="tpm">3PM</th><th class="n ng-stat" data-k="stl">STL</th><th class="n ng-stat" data-k="blk">BLK</th><th class="n ng-stat" title="Turnovers: FORGE engine (no book posts them)">TOV</th><th class="n ng-stat" data-k="dd">DD%</th>
+      <th class="n ng-eng" title="FORGE's own engine: box scores x minutes x pace x opponent, every stat. Shown for reference; not used in builds yet">Engine</th><th class="n ng-eng" title="Chance he plays (FORGE engine)">Plays</th></tr></thead><tbody></tbody></table></div>
     </div>
     <div class="sd-only">
     <details class="about"><summary>About these numbers</summary>
@@ -697,7 +725,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
   </section>
 
   <section class="panel" id="p-lineups" hidden>
-    <div class="seg subnav" role="group" aria-label="Results"><button type="button" data-go="record" aria-pressed="false">Live record</button><button type="button" data-go="lineups" aria-pressed="true">How FORGE played</button><button type="button" data-go="past" aria-pressed="false">Past contests</button></div>
+    <div class="seg subnav" role="group" aria-label="Results"><button type="button" data-go="record" aria-pressed="false">Live record</button><button type="button" data-go="lineups" aria-pressed="false">How FORGE played</button><button type="button" data-go="past" aria-pressed="false">Past contests</button><button type="button" data-go="recap" aria-pressed="false">Last night</button><button type="button" data-go="real" aria-pressed="false">Real results</button></div>
     <p class="note nba-only">FORGE's own NBA lineups are not shown on the site yet. Use Build: it starts on FORGE's default settings.</p>
     <div class="cl-only" id="cForge"></div>
     <div id="privBox"></div>
@@ -718,8 +746,33 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
     </div>
   </section>
 
+  <section class="panel" id="p-enter" hidden>   <!-- (2026-12-10) Build & Enter: ONE production action (FORGE LINEUPS = the server's canonical production build), then fill + download -->
+    <h2 class="subh" style="margin-top:0">Build &amp; Enter</h2>
+    <p class="lede">FORGE's production lineups for the slate above, then those same lineups filled into your DraftKings entries file. Nothing on this page runs an optimizer in your browser.</p>
+    <div class="appbox" id="beGate"><p class="note">Building and filling production lineups is owner-only: sign in as owner (footer). The experimental browser optimizer is in <button type="button" class="btn small" data-go="builder">Lab</button>.</p></div>
+    <div class="owner-only be">
+      <div class="appbox bestep" id="beStep1"><h3 class="subh" style="margin-top:0"><span class="bestepn">1</span> FORGE LINEUPS</h3><div id="canonBox"></div></div>
+      <div class="appbox bestep" id="beStep2"><h3 class="subh" style="margin-top:0"><span class="bestepn">2</span> Fill your DraftKings entries with those lineups</h3>
+        <p class="note">On DraftKings: Lineups &rarr; Edit Entries &rarr; Download. Choose that file here. FORGE checks it in your browser first and shows exactly what will change; nothing is sent until you press Send.</p>
+        <p><label class="btn filebtn"><input type="file" id="beFile" accept=".csv">Choose your DraftKings entries file</label> <span id="flStatus" class="status"></span></p>
+        <div id="beUploads"></div><div id="bePre"></div></div>
+      <div class="appbox bestep" id="beStep3"><h3 class="subh" style="margin-top:0"><span class="bestepn">3</span> Download the filled DraftKings file</h3>
+        <p class="note">Every upload is its own request with its own file; a later one never replaces an earlier one. A download appears only when the production fill and the independent DraftKings check passed, the file reconciles with your upload (Entry IDs, contests, fees, order), every lineup is the FORGE LINEUPS build named, and the file in your browser matches the server's checksum.</p>
+        <div id="fills"><p class="note">No filled files yet today.</p></div></div>
+    <div class="appbox owner-only" id="swBox"><h3 class="subh" style="margin-top:0">Late swap (automatic)</h3> When news makes a player in your NBA Classic entries OUT before his game starts, FORGE writes a swap file here within minutes (only the affected lineups change). Upload it to DraftKings (Upload Lineups &rarr; edit entries).<div id="swaps"><p class="note">No swap needed right now.</p></div></div>
+    </div>
+  </section>
+  <section class="panel" id="p-lab" hidden>
+    <div class="seg subnav" role="group" aria-label="Lab"><button type="button" data-go="lab" aria-pressed="false">Lab home</button><button type="button" data-go="builder" aria-pressed="false">Experimental builder</button><button type="button" data-go="dk" aria-pressed="false">Experimental entries fill</button><button type="button" data-go="how" aria-pressed="false">How FORGE works</button></div>
+    <h2 class="subh" style="margin-top:0">Lab</h2>
+    <p class="lede">Research and experimental tools. Nothing in Lab is FORGE's production build, and nothing here changes it. Production lineups: <button type="button" class="btn small" data-go="enter">Build &amp; Enter &rarr; FORGE LINEUPS</button>.</p>
+    <div class="appbox"><b>Experimental builder</b> &middot; the in-browser optimizer (rules, locks, outs, your own projections). <button type="button" class="btn small" data-go="builder">Open</button></div>
+    <div class="appbox"><b>Experimental entries fill</b> &middot; fills a DraftKings file in your browser from experimental lineups. <button type="button" class="btn small" data-go="dk">Open</button></div>
+    <div class="appbox"><b>How FORGE works</b> <button type="button" class="btn small" data-go="how">Open</button></div>
+  </section>
   <section class="panel" id="p-builder" hidden>
-    <div id="canonBox" class="appbox" hidden></div>   <!-- (2026-12-06 A-0026) FORGE default portfolio = the server's production build (owner) -->
+    <div class="seg subnav" role="group" aria-label="Lab"><button type="button" data-go="lab" aria-pressed="false">Lab home</button><button type="button" data-go="builder" aria-pressed="false">Experimental builder</button><button type="button" data-go="dk" aria-pressed="false">Experimental entries fill</button><button type="button" data-go="how" aria-pressed="false">How FORGE works</button></div>
+    <div class="appbox xbanner"><b>Experimental &middot; not FORGE's production lineups.</b> This optimizer runs in your browser with rules you can change. FORGE's production lineups come only from <button type="button" class="btn small" data-go="enter">Build &amp; Enter &rarr; FORGE LINEUPS</button>.</div>
     <div class="cl-only">
     <p class="lede">Build your own Classic set. Edit any projection, lock or exclude players, set the rules, then press Forge. An optimizer runs in your browser and finds the best lineup under your rules, one lineup at a time, each different from the last.</p>
     <div class="builder">
@@ -749,7 +802,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
         <label class="check mine"><input type="checkbox" id="cMine" checked> Make my lineups mine <span class="tag steel">untested</span></label>
         <p class="note">Nudges every projection (typically within ±8%) in a pattern unique to this phone, so friends using FORGE don't build the same lineups and split a prize. It can cost a little projected score; turn it off to get FORGE's exact numbers.</p>
         </details>
-        <button type="submit" class="btn primary" id="cForgeBtn"><svg class="ico" aria-hidden="true"><use href="#i-hammer"/></svg>Forge lineups</button>
+        <button type="submit" class="btn primary" id="cForgeBtn"><svg class="ico" aria-hidden="true"><use href="#i-hammer"/></svg>Run experimental optimizer</button>
         <div class="status" id="cStatus" role="status"></div>
         <p class="note fine">FORGE keeps a copy of the lineups you build here (no names or accounts, just an anonymous phone ID) and grades them after the game to improve its methods.</p>
       </form>
@@ -797,7 +850,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
         <p class="note">Nudges every projection (typically within ±8%) in a pattern unique to this phone, so friends using FORGE don't build the same lineups and split a prize. It can cost a little projected score; turn it off to get FORGE's exact numbers.</p>
         <p class="note">The simulation methods run FORGE's own game simulation in your browser (2,000 simulated games against a simulated field of 3,000 lineups; FORGE's own entered builds use 256,000, and on NE@CHI the default Builder still matched all 26 entered lineups), using your projections. Backtests replay real 2026 contests; they aren't a promise.</p>
         </details>
-        <button type="submit" class="btn primary" id="forgeBtn"><svg class="ico" aria-hidden="true"><use href="#i-hammer"/></svg>Forge lineups<span class="sparks" id="sparks"></span></button>
+        <button type="submit" class="btn primary" id="forgeBtn"><svg class="ico" aria-hidden="true"><use href="#i-hammer"/></svg>Run experimental optimizer<span class="sparks" id="sparks"></span></button>
         <div class="status" id="bStatus" role="status"></div>
         <p class="note fine">FORGE keeps a copy of the lineups you build here (no names or accounts, just an anonymous phone ID) and grades them after the game to improve its methods.</p>
       </form>
@@ -834,7 +887,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
       <p class="note">Both rules start off (FORGE's NBA default since 10/22: highest projection, no forced stack). On the only graded night so far (10/21 main slate) projection-only lineups returned +335% vs +45% with the forced stack. One night is thin: all four rules are graded every night.</p>
       <label class="check clonly" id="nbaVaryBox" hidden><input type="checkbox" id="nbaVary" checked> <span id="nbaVaryLab">Fresh set every press: projections jittered 5% each time, so you and a friend (or two contests) get different lineups. Tested on 7 past nights: 5 of 5 draws profitable, average +68% vs +47% for the exact set; two presses share about 1 of 20 lineups.</span></label>
       </details>
-      <button type="button" class="btn primary" id="nbaRun">Forge NBA lineups</button><span class="status" id="nbaStatus" role="status"></span>
+      <button type="button" class="btn" id="nbaRun">Run experimental optimizer</button><span class="status" id="nbaStatus" role="status"></span>
     </div>
     <div style="min-width:0">
       <div class="toolbar"><input type="search" id="nbaBSearch" placeholder="Search players" aria-label="Search players"><select id="nbaBGame" aria-label="Game"></select><button class="btn small" id="nbaBReset" type="button">Reset</button><span class="note" id="nbaBCount"></span></div>
@@ -848,6 +901,8 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
   </section>
 
   <section class="panel" id="p-dk" hidden>
+    <div class="seg subnav" role="group" aria-label="Lab"><button type="button" data-go="lab" aria-pressed="false">Lab home</button><button type="button" data-go="builder" aria-pressed="false">Experimental builder</button><button type="button" data-go="dk" aria-pressed="false">Experimental entries fill</button><button type="button" data-go="how" aria-pressed="false">How FORGE works</button></div>
+    <div class="appbox xbanner"><b>Experimental &middot; browser fill.</b> Fills a DraftKings file in your browser from experimental lineups. To fill your entries with FORGE's production lineups, use <button type="button" class="btn small" data-go="enter">Build &amp; Enter</button>.</div>
     <div class="nba-only"><ol class="steps">
       <li><b>Get your entries file.</b> On DraftKings: <b>Lineups → Edit Entries → Download</b> for this slate (it lists every contest you joined).</li>
       <li><b>Fill it here.</b> <label class="btn primary filebtn"><input type="file" id="nbaDkFile">Choose your DKEntries file</label> FORGE fills your biggest contest with different lineups and gives each smaller contest its top lineups (single entry = #1), OUT players removed. Untick any contest you want left alone. Any contest can be set to <b>Experiment: weave in players unused elsewhere</b> (tracked separately).</li>
@@ -885,6 +940,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
   </section>
 
   <section class="panel" id="p-props" hidden>
+    <div class="seg subnav" role="group" aria-label="Players"><button type="button" data-go="players" aria-pressed="false">Players</button><button type="button" data-go="props" aria-pressed="false">Props</button><button type="button" data-go="sims" aria-pressed="false">Sims</button></div>
     <p class="lede" id="propsLede">FORGE's numbers for the slate's player props, one category at a time. Betting-side research, kept apart from the DFS tools; not picks.</p>
     <div class="props" id="propCards"></div>
     <details class="more nba-only"><summary>Chance to lead the slate <small>20,000 simulated nights</small></summary><div class="mb"><div class="nbaleaders" id="nbaLeaders"><p class="note">No NBA slate loaded.</p></div></div></details>
@@ -903,6 +959,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
 
   <dialog id="pDlg" class="pdlg" aria-label="Player"><div id="pDlgBody"></div><div class="toolbar"><button type="button" class="btn small" id="pDlgClose">Close</button></div></dialog>
   <section class="panel" id="p-hub" hidden>
+    <div class="seg subnav" role="group" aria-label="Today"><button type="button" data-go="slate" aria-pressed="false">Slate overview</button><button type="button" data-go="hub" aria-pressed="false">Hub</button></div>
     <details class="about"><summary>About the Hub</summary><p class="lede" id="hubNote"></p><p class="note" id="hubTested"></p></details>
     <div class="toolbar"><input type="search" id="hubSearch" placeholder="Search players" aria-label="Search players"><select id="hubPos" aria-label="Position"></select><span class="note" id="hubBuilt"></span></div>
     <div class="tbl-wrap"><table id="hubTable"><thead><tr><th data-k="name">Player</th><th data-k="pos">Pos</th><th data-k="team">Team</th><th class="n" data-k="sal">Salary</th><th class="n" data-k="proj">Proj</th><th class="n" data-k="p25" title="1 in 4 simulated games below this">Floor</th><th class="n" data-k="p75">p75</th><th class="n" data-k="p90" title="1 in 10 simulated games above this">Ceiling</th><th class="n" data-k="boom_pct">Boom %</th><th class="n" data-k="bust_pct">Bust %</th><th class="n" data-k="optimal_pct" title="Share of simulated games where he is in the best possible lineup">Optimal %</th><th class="n" data-k="own_fc">Own %</th><th class="n" data-k="leverage" title="Optimal % minus forecast ownership. Information only: it did not predict real results">Leverage</th></tr></thead><tbody></tbody></table></div>
@@ -924,17 +981,18 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
     <p class="note" id="hubEmpty" hidden>No Hub data for this slate yet: it is added after FORGE's simulation runs for the slate.</p>
   </section>
   <section class="panel" id="p-sims" hidden>
+    <div class="seg subnav" role="group" aria-label="Players"><button type="button" data-go="players" aria-pressed="false">Players</button><button type="button" data-go="props" aria-pressed="false">Props</button><button type="button" data-go="sims" aria-pressed="false">Sims</button></div>
     <div class="nba-only" id="nbaSimsBox">
       <p class="lede">Play your NBA lineups in FORGE's NBA simulation: 1,000 simulated nights from FORGE's NBA simulator (it passed its calibration test on the archived nights), the same players and projections as the Build tab.</p>
       <section class="pnl"><div class="pnl-h"><h2>Your lineups in the simulation</h2><button type="button" class="btn primary small" id="nbaSimRun">Simulate my lineups</button></div>
-        <div class="pnl-b"><div class="status" id="nbaSimStatus" role="status">Build lineups on the Build tab, then simulate them here.</div></div><div id="nbaSimOut"></div></section>
+        <div class="pnl-b"><div class="status" id="nbaSimStatus" role="status">Run the experimental optimizer in Lab, then simulate those lineups here.</div></div><div id="nbaSimOut"></div></section>
     </div>
     <div class="sd-only">
       <p class="lede">Play lineups in FORGE's game simulation: 2,000 simulated games against a simulated field of 3,000 lineups drawn from FORGE's ownership forecast, paid on a 20-max prize curve. Simulation output is evidence, not a promise.</p>
       <div class="brief">
         <div>
           <section class="pnl"><div class="pnl-h"><h2>Your lineups in the simulation</h2><button type="button" class="btn primary small" id="simRun">Simulate my lineups</button></div>
-            <div class="pnl-b"><div class="status" id="simStatus" role="status">Build lineups on the Build tab, then simulate them here.</div></div><div id="simOut"></div></section>
+            <div class="pnl-b"><div class="status" id="simStatus" role="status">Run the experimental optimizer in Lab, then simulate those lineups here.</div></div><div id="simOut"></div></section>
           <section class="pnl" id="tester" hidden><div class="pnl-h"><h2>Test one lineup</h2></div><div class="pnl-b">
             <p class="note" style="margin:0">Pick a captain and five FLEX (or tap <b>Test</b> on any lineup card). FORGE plays it in the same 2,000 simulated games, using the projections on the Build tab.</p>
             <div class="tpick" id="tPick"></div>
@@ -953,16 +1011,18 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
   </section>
 
   <section class="panel" id="p-recap" hidden>
+    <div class="seg subnav" role="group" aria-label="Results"><button type="button" data-go="record" aria-pressed="false">Live record</button><button type="button" data-go="lineups" aria-pressed="false">How FORGE played</button><button type="button" data-go="past" aria-pressed="false">Past contests</button><button type="button" data-go="recap" aria-pressed="false">Last night</button><button type="button" data-go="real" aria-pressed="false">Real results</button></div>
     <div id="morningBox"><p class="note">Last night's recap appears here after about 2 AM.</p></div>
   </section>
   <section class="panel" id="p-real" hidden>
+    <div class="seg subnav" role="group" aria-label="Results"><button type="button" data-go="record" aria-pressed="false">Live record</button><button type="button" data-go="lineups" aria-pressed="false">How FORGE played</button><button type="button" data-go="past" aria-pressed="false">Past contests</button><button type="button" data-go="recap" aria-pressed="false">Last night</button><button type="button" data-go="real" aria-pressed="false">Real results</button></div>
     <h3 class="subh">Real results</h3>
     <p class="lede">What actually happened: DraftKings' final standings for every contest we entered, priced with each contest's real prize table. Last night first, then every night before it. A night shows up here once its standings are sent in.</p>
     <div id="realBox"><p class="note">Loading…</p></div>
   </section>
 
   <section class="panel" id="p-record" hidden>
-    <div class="seg subnav" role="group" aria-label="Results"><button type="button" data-go="record" aria-pressed="true">Live record</button><button type="button" data-go="lineups" aria-pressed="false">How FORGE played</button><button type="button" data-go="past" aria-pressed="false">Past contests</button></div>
+    <div class="seg subnav" role="group" aria-label="Results"><button type="button" data-go="record" aria-pressed="false">Live record</button><button type="button" data-go="lineups" aria-pressed="false">How FORGE played</button><button type="button" data-go="past" aria-pressed="false">Past contests</button><button type="button" data-go="recap" aria-pressed="false">Last night</button><button type="button" data-go="real" aria-pressed="false">Real results</button></div>
     <h3 class="subh">Scorecard: how each format is doing</h3>
     <div id="scoreBox"><p class="note">Loading…</p></div>
     <p class="note nba-only">The detailed record below is NFL Showdown.</p>
@@ -972,9 +1032,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
     <p class="note" id="liveNote">Each set graded on the real contest results. ROI counts every prize in full: a win counts as a win.</p>
     <div id="live"></div>
     <div id="entSum"></div>
-    <div class="appbox owner-only" id="flBox"><b>Your entries: FORGE fills them.</b> Upload the entries file DraftKings gives you (Lineups &rarr; Upload/Edit &rarr; Download). FORGE fills it with its production build, exactly what Claude would give you, in about 3-4 minutes, and fills it again after every news update until lock. Upload the downloaded file back to DraftKings. The Build tab is for experiments only.
-      <p><input type="file" id="flFile" accept=".csv"> <span id="flStatus" class="status"></span></p><div id="fills"><p class="note">No filled files yet today.</p></div></div>
-    <div class="appbox owner-only" id="swBox"><b>Late swap (automatic).</b> When news makes a player in your NBA Classic entries OUT before his game starts, FORGE writes a swap file here within minutes (only the affected lineups change). Upload it to DraftKings (Upload Lineups &rarr; edit entries).<div id="swaps"><p class="note">No swap needed right now.</p></div></div>
+    <p class="note owner-only">Filling your DraftKings entries with FORGE's production lineups is on <button type="button" class="btn small" data-go="enter">Build &amp; Enter</button>.</p>
     <div class="appbox owner-only" id="frBox"><b>Weak fields tonight (NBA).</b> Contests ranked by how many proven pros played the same contest on past nights (fewest first), with FORGE's backtest there. A lean, not a rule: 1-16 past nights per contest.<div id="fieldRead"></div></div>
     <div class="appbox owner-only" id="stBox"><b>Send contest standings to FORGE.</b> After a contest ends, download its standings on DraftKings (the contest page, then Export / Download standings), then tap Share and pick FORGE, or choose the file here. FORGE archives it, grades every build and learns from it on its own.
       <div class="toolbar" style="margin-top:8px"><label class="btn filebtn"><input type="file" id="stFile" accept=".zip,.csv" multiple>Choose standings files (any number, plus the contest-history CSV)</label><span class="status" id="stStatus" role="status"></span></div>
@@ -987,7 +1045,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
   </section>
 
   <section class="panel" id="p-past" hidden>
-    <div class="seg subnav" role="group" aria-label="Results"><button type="button" data-go="record" aria-pressed="false">Live record</button><button type="button" data-go="lineups" aria-pressed="false">How FORGE played</button><button type="button" data-go="past" aria-pressed="true">Past contests</button></div>
+    <div class="seg subnav" role="group" aria-label="Results"><button type="button" data-go="record" aria-pressed="false">Live record</button><button type="button" data-go="lineups" aria-pressed="false">How FORGE played</button><button type="button" data-go="past" aria-pressed="false">Past contests</button><button type="button" data-go="recap" aria-pressed="false">Last night</button><button type="button" data-go="real" aria-pressed="false">Real results</button></div>
     <p class="note nba-only">Past contests are NFL Showdowns for now.</p>
     <h3 class="subh">Past contests</h3>
     <p class="lede">Every finished Showdown with FORGE's pre-game data: the projections, ownership forecast and simulated games it had before kickoff. Pick one, build in the Builder with any settings, and every lineup is graded against the real contest: actual points, finishing place, prize and the cash line.</p>
@@ -996,6 +1054,7 @@ body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, 
   </section>
 
   <section class="panel" id="p-how" hidden>
+    <div class="seg subnav" role="group" aria-label="Lab"><button type="button" data-go="lab" aria-pressed="false">Lab home</button><button type="button" data-go="builder" aria-pressed="false">Experimental builder</button><button type="button" data-go="dk" aria-pressed="false">Experimental entries fill</button><button type="button" data-go="how" aria-pressed="false">How FORGE works</button></div>
     <p class="lede">FORGE is a research system, not a picks service. Every rule it uses was written down before it was tested, then checked against real contests. The Builder starts on exactly what FORGE enters.</p>
     <div class="facts">
       <div class="fact"><b>1 · Market projections</b>Player props from the sportsbooks are turned into expected DraftKings points. Lines are saved the moment FORGE first sees them, then checked again about 2 hours, 1 hour and 15 minutes before every lock.</div>
@@ -1032,18 +1091,24 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   const money = v => '$' + Number(v).toLocaleString('en-US');
   let D = null, sortKey = 'proj', sortDir = -1, builder = { proj: {}, lock: new Set(), out: new Set(), cpt: new Set(), struct: 'any', result: [], recipe: 'gpp', method: 'mix4' };
   const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  // (2026-12-10 D2) the friends' password lives for this tab only (sessionStorage), never in localStorage; an old copy is moved and deleted.
+  const SS = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+  try { const old = localStorage.getItem('forge_pw'); if (old && !sessionStorage.getItem('forge_pw')) sessionStorage.setItem('forge_pw', old); localStorage.removeItem('forge_pw'); } catch (e) {}
 
   // tabs
   function show(p) {
     if (p === 'alerts' || !document.getElementById('p-' + p)) p = 'slate';
     if (document.body.classList.contains('ms')) {   // (2026-11-18) NHL/CFB/CBB/PGA/MMA: same tab bar, same tab kept when switching sports
       document.body.dataset.tab = p; LS.set('forge_tab', p); $$('.tab[data-p]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.p === p)));
-      MSS.tab = p === 'builder' ? 'build' : p; if (MSD) msRender(); return;
+      if (p === 'enter') { document.body.dataset.tab = p; $$('.tab[data-p]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.p === p))); const mb = $('#msBody'); if (mb) mb.innerHTML = `<div class="appbox"><b>Build &amp; Enter</b>: FORGE has production builds for NFL and NBA only. ${esc((MSD && MSD.slate && MSD.slate.sport) || 'This sport')} has no production default, so there is no FORGE LINEUPS here. The experimental optimizer for this sport is in <button type="button" class="btn small" data-go="lab">Lab</button>.</div>`; return; }   // (2026-12-10) production builds exist for NFL and NBA only: Build & Enter says so
+      MSS.tab = (p === 'builder' || p === 'lab') ? 'build' : p; if (MSD) msRender(); return;
     }
     document.body.dataset.tab = p;   // the slate picker shows on the Slate tab only; elsewhere the header carries a Change slate button   // 2026-10-28 redesign: overlay alerts live on the Slate brief
     $$('.tab[data-p]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.p === p || (t.dataset.grp || '').split(' ').includes(p))));
     $$('.panel').forEach(x => x.hidden = x.id !== 'p-' + p); $$('.subnav button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.go === p)));
     LS.set('forge_tab', p); if (p === 'past' && typeof renderPast === 'function') renderPast(); if (p === 'recap' && typeof renderMorning === 'function') renderMorning(); if (p === 'real' && typeof renderReal === 'function') renderReal(); if (p === 'sims' && typeof simsReady === 'function') simsReady(); if (p === 'hub') renderHub();
+    if (p === 'dk' && typeof renderManual === 'function') { try { renderManual(); emFill(); if (DKFILE) fillDK(DKFILE); } catch (e) { console.error(e); } }
+    if (p === 'enter' && typeof renderBE === 'function') { try { renderBE(); renderFills(); renderUploads(); } catch (e) { console.error(e); } }
     if (p === 'record' && typeof renderRecord === 'function') { try { Promise.resolve(renderRecord()).catch(e => console.error(e)); } catch (e) { console.error(e); } }   // (2026-11-04) Results filled on open for NBA too (it was only rendered when an NFL slate loaded -> 'Loading…' forever on NBA)
   }
   const toTop = () => { if (window.scrollY > 200) window.scrollTo({ top: 0, behavior: 'smooth' }); };
@@ -1062,11 +1127,17 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   }
   async function dec(enc) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, await keyFor(enc), b64(enc.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
   // owner sign-in (2026-10-15): FORGE's lineup sets are published only in data/<id>.owner.enc.json, encrypted with the owner password
-  let OPW = LS.get('forge_owner'); const okeys = {};
-  async function odec(enc, pw) { const k = (pw || OPW) + '|' + enc.salt; if (!okeys[k]) { const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw || OPW), 'PBKDF2', false, ['deriveKey']);
-      okeys[k] = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); }
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, okeys[k], b64(enc.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
-  async function ownerTry(pw) { const r = await fetch('data/owner.enc.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('no owner file'); return odec(await r.json(), pw); }   // -> {pw: friends' password}
+  // (2026-12-10 D2) owner sign-in is memory-only: OPW holds a NON-EXTRACTABLE WebCrypto PBKDF2 key made from the password (never the password
+  // itself), okeys the non-extractable AES keys derived from it per file salt. Nothing about the owner password is written to localStorage,
+  // sessionStorage, cookies or IndexedDB; sign-out, a reload or closing the tab ends the sign-in. An old plaintext copy is deleted on load.
+  let OPW = null; const okeys = new Map();
+  try { localStorage.removeItem('forge_owner'); } catch (e) {}
+  const ownerBase = pw => crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  async function odec(enc, base) { const b = base || OPW; if (!b) throw new Error('owner not signed in'); const id = enc.salt + '|' + enc.iter; let k = base ? null : okeys.get(id);
+    if (!k) { k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256' }, b, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); if (!base) okeys.set(id, k); }
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, k, b64(enc.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
+  function ownerOut() { OPW = null; okeys.clear(); }
+  async function ownerTry(pw) { const r = await fetch('data/owner.enc.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('no owner file'); const base = await ownerBase(pw); return { base, o: await odec(await r.json(), base) }; }   // (D2) -> {base: non-extractable key, o: {pw: friends' password}}   // -> {pw: friends' password}
   async function ownerBuilds(id) { if (!OPW || !ENC) return null; try { const r = await fetch('data/' + id + '.owner.enc.json', { cache: 'no-cache' }); if (!r.ok) return null; return (await odec(await r.json())).builds || null; } catch (e) { return null; } }
   // (2026-11-04, FORGE: "how do I know the last update is done so I don't capture the wrong one?") under the slate line: the final pre-tip update for the
   // next tip time -- done (with its time) or when it is due. Source: data/final_checks (tools/pulse.py records each final check when it finishes).
@@ -1331,7 +1402,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
         <label>Max exposure % <input type="number" id="msX" min="10" max="100" value="100"></label>
         ${R.max_per_game ? '<p class="note">One fighter per bout (one of them loses).</p>' : ''}${R.min_teams ? `<p class="note">DraftKings rule: players from ${R.min_teams}+ teams.</p>` : ''}
       </details>
-      <button type="button" class="btn primary" id="msGo">Forge ${esc(S.sport)} lineups</button><span class="status" id="msSt" role="status"></span></div>
+      <button type="button" class="btn" id="msGo">Run experimental optimizer (${esc(S.sport)})</button><span class="status" id="msSt" role="status"></span></div>
     <div style="min-width:0"><div class="toolbar"><input type="search" id="msSearch" placeholder="Search players" value="${esc(MSS.search)}"><select id="msGame"><option value="">All ${S.sport === 'PGA' ? 'golfers' : S.sport === 'MMA' ? 'bouts' : 'games'}</option>${S.sport === 'PGA' ? '' : games.map(g => `<option ${MSS.game === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select><button class="btn small" id="msReset" type="button">Reset</button><span class="note" id="msCount"></span></div>
       <p class="note" style="margin:-4px 0 10px">Lock = in every lineup. Out = never used. ${cpt ? 'CPT pool = only these can captain (none ticked = anyone). ' : ''}Type over a projection to use your own number. Players with no FORGE projection start Out (DK average shown); untick to use them.</p>
       <div class="tbl-wrap"><table id="msBTable"><thead><tr><th>Player</th><th class="n">${tiers ? 'Tier' : 'Salary'}</th><th class="n">Proj</th>${cpt ? '<th>CPT pool</th>' : ''}<th>Lock</th><th>Out</th></tr></thead><tbody></tbody></table></div>
@@ -1433,17 +1504,17 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   function gate(enc) {
     const g = $('#gate'), f = $('#gateForm'), i = $('#gatePw'), m = $('#gateMsg');
     const tryPw = (pw, silent) => { PW = pw; for (const k in keys) delete keys[k];
-      return dec(enc).then(() => { LS.set('forge_pw', pw); g.hidden = true; $('#dlMine').hidden = false; return start().catch(fail); })
-        .catch(() => (silent ? Promise.reject() : ownerTry(pw).then(o => { OPW = pw; LS.set('forge_owner', pw); return tryPw(o.pw, false); }))
+      return dec(enc).then(() => { SS.set('forge_pw', pw); g.hidden = true; $('#dlMine').hidden = false; return start().catch(fail); })
+        .catch(() => (silent ? Promise.reject() : ownerTry(pw).then(({ base, o }) => { ownerOut(); OPW = base; return tryPw(o.pw, false); }))
         .catch(() => { g.hidden = false; if (!silent) { m.textContent = 'That password is not right.'; i.select(); } })); };
-    const saved = LS.get('forge_pw'); if (saved) tryPw(saved, true); else { g.hidden = false; setTimeout(() => i.focus(), 50); }
+    const saved = SS.get('forge_pw'); if (saved) tryPw(saved, true); else { g.hidden = false; setTimeout(() => i.focus(), 50); }
     f.addEventListener('submit', ev => { ev.preventDefault(); m.textContent = 'Building…'; tryPw(i.value.trim(), false); });
   }
-  function renderOwnerLink() { const b = $('#ownerLink'); if (b) b.textContent = OPW ? 'Owner: signed in · sign out' : 'Owner sign-in'; }
+  function renderOwnerLink() { const b = $('#ownerLink'); if (b) b.textContent = OPW ? 'Owner: signed in · sign out' : 'Owner sign-in'; b.title = OPW ? 'Owner sign-in lasts until you sign out, reload or close this page: the password is kept in this page\'s memory only.' : ''; }
   $('#ownerLink').addEventListener('click', async () => {
-    if (OPW) { OPW = null; try { localStorage.removeItem('forge_owner'); } catch (e) {} if (CUR) loadSlate(CUR); return; }
+    if (OPW) { ownerOut(); if (CUR) loadSlate(CUR); return; }
     const pw = (prompt('Owner password') || '').trim(); if (!pw) return;
-    try { await ownerTry(pw); OPW = pw; LS.set('forge_owner', pw); if (CUR) loadSlate(CUR); } catch (e) { alert('That owner password is not right.'); }
+    try { const { base } = await ownerTry(pw); ownerOut(); OPW = base; if (CUR) loadSlate(CUR); } catch (e) { alert('That owner password is not right.'); }
   });
   $('#startX').addEventListener('click', () => { $('#startCard').hidden = true; LS.set('forge_start_seen', '1'); });
   fetch('data/index.enc.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('plain'); return r.json(); }).then(enc => { ENC = true; gate(enc); })
@@ -1549,7 +1620,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   function simsReady() {
     const ok = D && D.simpack && slateKind(D.slate) === 'Showdown' && slateSport(D.slate) !== 'NBA'; $('#simRun').disabled = !ok;
     if (!ok) return; const n = (builder.result || []).length;
-    if (!$('#simOut').innerHTML) $('#simStatus').textContent = n ? `${n} Builder lineup${n > 1 ? 's' : ''} ready. Press Simulate my lineups.` : 'Build lineups on the Build tab, then simulate them here.' + (D.owner ? ' Signed in as owner: with no Builder lineups, FORGE\'s own set is simulated.' : '');
+    if (!$('#simOut').innerHTML) $('#simStatus').textContent = n ? `${n} Builder lineup${n > 1 ? 's' : ''} ready. Press Simulate my lineups.` : 'Run the experimental optimizer in Lab, then simulate those lineups here.' + (D.owner ? ' Signed in as owner: with no Builder lineups, FORGE\'s own set is simulated.' : '');
   }
   $('#simRun').addEventListener('click', runSims);
   async function runSims() {
@@ -2436,7 +2507,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   $$('#cform input').forEach(i => { if (i.id !== 'cN' && i.id !== 'cMine') i.addEventListener('change', markCCustom); });   // (2026-11-26) 'Make my lineups mine' is not a rule change either: FORGE's published default still applies   // (2026-10-31) the number of lineups is not a rule change
   $('#cReset').addEventListener('click', () => { D.players.forEach(p => { CL.proj[p.name] = p.proj; }); CL.lock.clear(); CL.out.clear(); D.players.forEach(p => { if (/^(OUT|IR|D)$/.test(p.status) || p.proj == null) CL.out.add(p.name); }); renderCBuilder(); applyCRecipe(CL.recipe); });
   let GLPK_ = null;
-  async function glpk() { if (!GLPK_) { const m = await import('https://cdn.jsdelivr.net/npm/glpk.js@4.0.2/dist/index.js'); GLPK_ = await m.default(); } return GLPK_; }
+  async function glpk() { if (!GLPK_) { const m = await import('./glpk-4.0.2.js'); GLPK_ = await m.default(); } return GLPK_; }
   $('#cform').addEventListener('submit', async ev => {
     ev.preventDefault(); const st = $('#cStatus'); st.className = 'status'; st.textContent = 'Loading the optimizer…'; $('#cForgeBtn').disabled = true;
     try { const g = await glpk(); st.textContent = 'Building…'; await new Promise(r => setTimeout(r, 20)); await runClassic(g); }
@@ -2749,7 +2820,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     $$('#dkManual input[type=checkbox]').forEach(cb => cb.onchange = () => { LS.set(key(cb.dataset.i), cb.checked ? '1' : '0'); cb.closest('article').classList.toggle('done', cb.checked); });
   }
   $$('[data-send]').forEach(b => b.addEventListener('click', () => { DKSRC = b.dataset.send; $$('#dkSrc button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === DKSRC))); show('dk'); renderManual(); emFill(); if (DKFILE) fillDK(DKFILE); window.scrollTo({ top: $('#p-dk').offsetTop - 60, behavior: 'smooth' }); }));
-  $('#tab-dk').addEventListener('click', () => { renderManual(); emFill(); if (DKFILE) fillDK(DKFILE); });
+  // (2026-12-10) the experimental browser fill lives in Lab: its refresh runs in show('dk')
 
   // Android: open DraftKings in Chrome itself, not the DraftKings app (draftkings.com links are claimed by the app)
   // ---------------------------------------------------------------- Entry mode (2026-10-15): one lineup at a time for people entering in the DraftKings app
@@ -2916,94 +2987,173 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     } catch (e) { say('Could not send: ' + e.message, true); }
   }
   // (2026-11-25, one source of truth) entries upload -> inbox/dkentries (fill.yml fills with the production build) -> data/fills.owner.enc.json
-  async function sendDKEntries(file) {
+  // ---------------------------------------------------------------- (2026-12-10) Build & Enter: ONE production action
+  // FORGE LINEUPS = FORGE's canonical production build, made on the server by tools/canonical_build.py (the exact production fill path,
+  // recorded as a production build by tools/production_records.py) and published owner-encrypted as data/<id>.canonical.owner.enc.json.
+  //   - if that build is current (its inputs = the slate data on this page) and holds n lineups: those lineups are shown; nothing else is built.
+  //   - otherwise the page commits requests/build/<request id>.json; tools/build_requests.py (relay + news job) runs the SAME canonical build
+  //     for this slate and publishes the request state (data/build_requests.owner.enc.json). The page shows those states and their times.
+  // Never the browser optimizer (that is Lab -> Experimental builder), never another configuration: the default is read, not chosen.
+  let CANON = null; const BE = { build: null, req: null, sent: null, n: null, kind: null, poll: null, pre: null };
+  const CAN_LABEL = k => /mini-MAX/.test(k) ? 'mini-MAX / 150-max contests' : /Single Entry|^Single entry/i.test(k) ? 'single entry' : /Double Up/.test(k) ? 'Double Up / 50-50' : /20 Entry Max|20-max/.test(k) ? '20-max and other multi-entry GPPs' : 'every contest (lineups #1..n)';
+  const FMT_LABEL = k => ({ nba_classic: 'NBA Classic', nba_tiers: 'NBA Tiers', nfl_tiers: 'NFL Tiers', tiers: 'Tiers', nba_showdown: 'NBA Showdown', showdown: 'NFL Showdown', classic: 'NFL Classic', nfl_classic: 'NFL Classic' })[k] || k || '?';
+  const etTime = u => { if (!u) return '?'; const t = new Date(String(u).replace(' UTC', 'Z').replace(/^(\d{4}-\d\d-\d\d) /, '$1T')); return isNaN(t) ? esc(u) : t.toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET'; };
+  const mins = u => { const t = new Date(String(u).replace(' UTC', 'Z')); return isNaN(t) ? null : Math.round((Date.now() - t) / 6e4); };
+  async function sha256hex(text) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  function canSlots() { const k = String(D.slate.kind || ''); if (k.includes('tiers')) return D.slate.tiers || []; if (k === 'nba_classic') return ['PG', 'SG', 'SF', 'PF', 'C', 'G', 'F', 'UTIL'];
+    if (k === 'nba_showdown') return ['CPT', 'UTIL', 'UTIL', 'UTIL', 'UTIL', 'UTIL'];
+    if (k.includes('showdown') || (D.players || []).some(p => p.cpt_id)) return ['CPT', 'FLEX', 'FLEX', 'FLEX', 'FLEX', 'FLEX']; return ['QB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'FLEX', 'DST']; }
+  function canNames() { const m = {}; (D.players || []).forEach(p => { ['id', 'cpt_id', 'flex_id'].forEach(f => { const v = String(p[f] || ''), x = v.match(/(\d{6,})/); if (x) m[x[1]] = p.name; }); }); return m; }
+  function canStale(c) { const s = D.slate || {}, st = s.status_checked_utc || s.status_refreshed_utc || null;
+    if (c.data_built_utc !== s.built_utc) return `slate data was rebuilt (${s.built_utc}) after this build (${c.data_built_utc})`;
+    if ((c.status_checked_utc || null) !== st) return `player statuses were checked again (${st}) after this build (${c.status_checked_utc})`; return null; }
+  async function loadCanonical(id) {
+    CANON = null; if (BE.sid !== id) { BE.sid = id; BE.build = null; BE.req = null; BE.pre = null; if ($('#bePre')) $('#bePre').innerHTML = ''; }   // a new slate starts clean; the same slate keeps your file and build
+    if (OPW && ENC) { try { const r = await fetch('data/' + id + '.canonical.owner.enc.json', { cache: 'no-cache' }); if (r.ok) CANON = (await odec(await r.json())).canonical; } catch (e) { CANON = null; } }
+    renderBE();
+  }
+  function renderBE(msg) {
+    const box = $('#canonBox'), gate = $('#beGate'); if (!box || !D) return; if (gate) gate.hidden = !!OPW;
+    const c = CANON, kind = String(D.slate.kind || ''), keys = c && c.lineups ? Object.keys(c.lineups) : [];
+    const head = `<p class="note">Slate <b>${esc(D.slate.id)}</b> · ${esc(FMT_LABEL(kind))} · production default <b>${esc((c && c.config) || 'not built yet')}</b>${c && c.version ? ' (' + esc(c.version) + ')' : ''}. The default is set by FORGE's configuration, not on this page: nothing here can change the strategy.</p>`;
+    const nDef = BE.n || Math.min(20, (c && keys.length && c.lineups[keys[0]].length) || 20);
+    box.innerHTML = head + `<div class="actions">
+      <label class="note">Lineups <input id="beN" type="number" min="1" max="150" value="${nDef}" style="width:5em"></label>
+      ${keys.length > 1 ? `<label class="note">Contest type <select id="beKind">${keys.map(k => `<option value="${esc(k)}"${k === BE.kind ? ' selected' : ''}>${esc(CAN_LABEL(k))}</option>`).join('')}</select></label>` : ''}
+      <button type="button" class="btn primary" id="beGo">FORGE LINEUPS</button><label class="note"><input type="checkbox" id="beForce"> rebuild even if nothing changed</label></div>
+      <p class="note">Each press is a new request. FORGE's relay captures DraftKings again, refreshes statuses, then builds with the production default, or uses the newest production build when its inputs are identical (and says so).</p><div id="beOut">${msg || ''}</div>`;
+    $('#beGo').onclick = forgeLineups;
+    if (!BE.req && !BE.build) { try { BE.req = sessionStorage.getItem('forge_be_req_' + D.slate.id); } catch (e) {} }
+    if (BE.build) showBuild(); else if (BE.req) pollReq();
+  }
+  async function getOwn(name) { try { const r = await fetch('data/' + name + '.owner.enc.json', { cache: 'no-cache' }); return r.ok ? await odec(await r.json()) : null; } catch (e) { return null; } }
+  async function ghCommit(files, message) {   // owner upload key -> one commit on forge-os main; returns the commit sha
+    const r = await fetch('data/upload.owner.enc.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('the owner upload key is not set up');
+    const cfg = await odec(await r.json()); const H = { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, A = 'https://api.github.com/repos/' + cfg.repo;
+    const j = async (url, opt) => { const x = await fetch(url, Object.assign({ headers: H }, opt)); if (!x.ok) throw new Error('GitHub ' + x.status); return x.json(); };
+    for (let attempt = 0; ; attempt++) {
+      try { const ref = await j(A + '/git/ref/heads/main'), com = await j(A + '/git/commits/' + ref.object.sha), tree = [];
+        for (const f of files) { const b = await j(A + '/git/blobs', { method: 'POST', body: JSON.stringify({ content: btoa(unescape(encodeURIComponent(f.text))), encoding: 'base64' }) }); tree.push({ path: f.path, mode: '100644', type: 'blob', sha: b.sha }); }
+        const t = await j(A + '/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: com.tree.sha, tree }) });
+        const nc = await j(A + '/git/commits', { method: 'POST', body: JSON.stringify({ message, tree: t.sha, parents: [ref.object.sha] }) });
+        await j(A + '/git/refs/heads/main', { method: 'PATCH', body: JSON.stringify({ sha: nc.sha }) }); return nc.sha;
+      } catch (e) { if (attempt >= 2) throw e; await new Promise(z => setTimeout(z, 1500)); } }
+  }
+  async function forgeLineups() {   // EVERY click = a new build request with its own record; the server decides rebuild vs verified-current reuse
+    const n = Math.max(1, Math.min(150, +$('#beN').value || 1)), k = $('#beKind') ? $('#beKind').value : Object.keys((CANON && CANON.lineups) || { 'every contest': 1 })[0], force = !!($('#beForce') && $('#beForce').checked);
+    BE.n = n; BE.kind = k; BE.build = null; const rid = crypto.randomUUID(), t = new Date().toISOString();
+    $('#beOut').innerHTML = '<p class="status">Sending your build request to FORGE…</p>';
+    try { const c = await ghCommit([{ path: 'requests/build/' + rid + '.json', text: JSON.stringify({ request_id: rid, slate: D.slate.id, n, kind: k, force, asked_client_utc: t }) + '\n' }], 'FORGE LINEUPS ' + D.slate.id + ' n=' + n + (force ? ' force' : '') + ' ' + rid);
+      BE.req = rid; BE.sent = { at: t, commit: c.slice(0, 9) }; try { sessionStorage.setItem('forge_be_req_' + D.slate.id, rid); } catch (e) {} pollReq();
+    } catch (e) { $('#beOut').innerHTML = `<p class="status err">Could not send the build request (${esc(e.message)}). Nothing was built.</p>`; }
+  }
+  async function pollReq() {
+    if (!BE.req) return; clearTimeout(BE.poll); const T = await getOwn('build_requests'), s = ((T && T.requests) || {})[BE.req] || {};
+    const step = (on, done, label, t) => `<li class="${done ? 'done' : on ? 'on' : ''}">${label}${t ? ' <span class="note">' + t + '</span>' : ''}</li>`, fin = ['built', 'reused', 'failed', 'refused', 'expired'].includes(s.state);
+    $('#beOut').innerHTML = `<p class="note">Build request <code>${esc(BE.req.slice(0, 8))}</code> · ${BE.n} lineups${BE.sent ? ' · sent ' + etTime(BE.sent.at) : ''}</p><ol class="bestatus">
+      ${step(true, true, 'Request committed to FORGE', BE.sent ? 'commit ' + esc(BE.sent.commit) : '')}
+      ${step(!s.state, !!s.state, s.state ? 'Received by the FORGE relay' : 'Waiting for the FORGE relay', s.state ? etTime(s.received_utc || s.seen_utc) : (BE.sent ? `${mins(BE.sent.at)} min so far · the relay runs every 15 min (hourly overnight)` : ''))}
+      ${step(s.state === 'checking inputs', !!s.inputs_checked_utc, 'DraftKings capture + status refresh + input check', s.inputs_checked_utc ? etTime(s.inputs_checked_utc) + (s.input_steps && Object.values(s.input_steps).some(v => /FAILED|skipped/.test(v)) ? ' · some steps failed or were skipped (see below)' : '') : '')}
+      ${s.state === 'reused' ? step(true, true, `Inputs unchanged: verified current production build <code>${esc(s.record_id)}</code> used (not rebuilt)`, etTime(s.built_utc)) : step(s.state === 'building', ['built', 'failed'].includes(s.state), 'Production build (tools/canonical_build.py)', s.build_started_utc ? etTime(s.build_started_utc) : '')}
+      ${s.state === 'built' ? step(true, true, `Built and recorded: production record <code>${esc(s.record_id)}</code>`, etTime(s.finished_utc)) : ''}
+      ${['failed', 'refused', 'expired'].includes(s.state) ? `<li class="bad">${esc(s.state)}: ${esc(s.reason || '')}</li>` : ''}</ol>`;
+    if (s.state === 'built' || s.state === 'reused') {
+      if (s.covers_n === false) { $('#beOut').insertAdjacentHTML('beforeend', `<p class="status err">${esc(s.reason)}</p>`); BE.req = null; return; }
+      await loadCanonical(D.slate.id); const c = CANON, L = c && c.record_id === s.record_id ? (c.lineups || {})[s.kind] || [] : [];
+      if (L.length < BE.n) { $('#beOut').insertAdjacentHTML('beforeend', `<p class="status">Waiting for the site to publish record ${esc(s.record_id)} (it publishes right after the relay commits).</p>`); BE.poll = setTimeout(pollReq, 30000); return; }
+      BE.build = Object.assign({ record_id: s.record_id, config: s.config, made_utc: s.built_utc, kind: s.kind, n: BE.n, L: L.slice(0, BE.n), request_id: BE.req }, { st: s }); BE.req = null; showBuild();
+      $('#beStep2').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (!fin) BE.poll = setTimeout(pollReq, 30000); else BE.req = null;
+  }
+  function showBuild() {
+    const b = BE.build, NM = canNames(), SL = canSlots(), s = b.st || {}, m = s.methodology || {}; if (!b) return;
+    $('#beOut').innerHTML = `<p class="status ok"><b>${b.n} FORGE production lineup${b.n > 1 ? 's' : ''}</b> (#1-${b.n}, ${esc(CAN_LABEL(b.kind))}) · production record <code>${esc(b.record_id)}</code></p>
+      <dl class="bevalid">
+        <dt>Build</dt><dd>${s.state === 'reused' ? 'inputs unchanged since this build, so it was used, not rebuilt (' + esc(s.reason || '') + ')' : 'built for this request on FORGE\'s server'} · ${etTime(b.made_utc)}</dd>
+        <dt>Inputs</dt><dd>${s.input_steps ? Object.entries(s.input_steps).map(([k, v]) => `<span class="${/FAILED/.test(v) ? 'err' : ''}">${esc(k)}: ${esc(v)}</span>`).join('<br>') : 'input steps not recorded'}${s.inputs_checked_utc ? '<br>input fingerprint checked ' + etTime(s.inputs_checked_utc) + (s.input_fingerprint ? ' (' + esc(String(s.input_fingerprint).slice(0, 12)) + ')' : '') : ''}</dd>
+        <dt>DK legality</dt><dd>production fill + independent DraftKings check (tools/validate_dk.py) passed when it was built; checked again on your entries file in step 2</dd>
+        <dt>Methodology</dt><dd><b>${esc(m.config || b.config)}</b>${m.version ? ' · ' + esc(m.version) : ''}${m.construction ? '<br><span class="note">' + esc(m.construction) + '</span>' : ''}</dd>
+        <dt>Research support</dt><dd class="note">${esc(m.research || 'not recorded')}</dd>
+        <dt>Profitability</dt><dd class="note">${esc(m.profitability || 'not established')}</dd></dl>
+      <div class="actions"><button type="button" class="btn primary" id="beNext">Next: my DraftKings entries &darr;</button><button type="button" class="btn" id="beCsv">Download as an Upload Lineups file</button></div>
+      <details><summary>The ${b.n} lineups</summary><div class="tbl-wrap"><table><thead><tr><th>#</th>${SL.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${b.L.map((l, i) => `<tr><td>${i + 1}</td>${l.map(id => `<td>${esc(NM[id] || id)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+    $('#beCsv').onclick = () => { const csv = [SL.join(',')].concat(b.L.map(l => l.join(','))).join('\n') + '\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = D.slate.id + '_FORGE_LINEUPS_' + b.record_id.slice(-8) + '.csv'; a.click(); };
+    $('#beNext').onclick = () => { const s2 = $('#beStep2'); s2.classList.add('hl'); s2.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => s2.classList.remove('hl'), 2500); };
+    if (BE.pre) precheck(BE.pre.text, BE.pre.name); renderUploads();
+  }
+  // ---- step 2: the DraftKings entries file, checked in the browser before anything is sent
+  function parseDK(text) {
+    const rows = []; let row = [], f = '', q = false;
+    for (let i = 0; i < text.length; i++) { const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+      else if (ch === '"') q = true; else if (ch === ',') { row.push(f); f = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += ch; }
+    if (f || row.length) { row.push(f); rows.push(row); } return rows;
+  }
+  function precheck(text, name) {
+    BE.pre = { text, name }; const el = $('#bePre'); const R = parseDK(text.replace(/^﻿/, '')), H = (R[0] || []).map(x => x.trim()), bad = [], warn = [];
+    if (H[0] !== 'Entry ID') { el.innerHTML = '<p class="status err">That is not a DraftKings entries export (first column is not Entry ID). Nothing was sent.</p>'; return; }
+    const slots = H.slice(4).filter(x => x && x !== 'Instructions'), fmt = slots.includes('PG') ? 'nba_classic' : slots[0] === 'CPT' ? (slots.includes('UTIL') ? 'nba_showdown' : 'showdown') : /^T\d/.test(slots[0] || '') ? 'tiers' : slots[0] === 'QB' ? 'classic' : null;
+    const E = R.slice(1).filter(r => /^\d+$/.test((r[0] || '').trim())), ids = E.map(r => r[0].trim()), dup = [...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))];
+    const pc = (() => { for (const r of R) { const i = r.indexOf('Name + ID'); if (i >= 0) return [R.indexOf(r), i]; } return null; })();
+    const fileIds = pc ? R.slice(pc[0] + 1).map(r => (r[pc[1] + 2] || '').trim()).filter(x => /^\d+$/.test(x)) : [], have = new Set(Object.keys(canNames())), hit = fileIds.filter(x => have.has(x)).length;
+    const kd = String(D.slate.kind || ''), same = fmt && (kd === fmt || (fmt === 'tiers' && kd.includes('tiers')) || (fmt === 'classic' && kd === 'nfl_classic'));
+    if (!fmt) bad.push('the column headers are not a DraftKings format FORGE fills');
+    else if (!same) bad.push(`this is a ${FMT_LABEL(fmt)} file, but the slate on this page is ${FMT_LABEL(kd)}: choose the matching slate first`);
+    if (!fileIds.length) bad.push('the file has no player list (Name + ID): it is not a DraftKings entries export');
+    else if (hit / fileIds.length < 0.9) bad.push(`only ${hit} of ${fileIds.length} players in the file are on slate ${D.slate.id}: wrong slate`);
+    if (dup.length) bad.push('duplicate Entry IDs: ' + dup.slice(0, 5).join(', '));
+    if (!E.length) bad.push('no entries in the file');
+    const byC = {}; E.forEach(r => { const k = r[2] + '|' + r[1]; (byC[k] = byC[k] || { name: r[1], id: r[2], fee: r[3], n: 0, filled: 0 }).n++; if (r.slice(4, 4 + slots.length).some(x => (x || '').trim())) byC[k].filled++; });
+    const C = Object.values(byC), maxPer = Math.max(0, ...C.map(c => c.n)), b = BE.build;
+    if (!b) bad.push('press FORGE LINEUPS in step 1 first: the file is filled with those lineups');
+    else if (maxPer > b.n) warn.push(`one contest has ${maxPer} entries; you built ${b.n}. Entries beyond #${b.n} get lineups #${b.n + 1}-#${maxPer} of the same production build ${b.record_id}, if it has them; otherwise FORGE refuses the file.`);
+    const filled = C.reduce((a, c) => a + c.filled, 0);
+    el.innerHTML = `<div class="tbl-wrap"><table><thead><tr><th>Contest</th><th>Contest ID</th><th class="n">Fee</th><th class="n">Entries</th><th class="n">Already have a lineup</th><th>FORGE gives them</th></tr></thead><tbody>
+      ${C.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.id)}</td><td class="n">${esc(c.fee)}</td><td class="n">${c.n}</td><td class="n">${c.filled}</td><td>lineups #1-${c.n}${b ? ' of build ' + esc(b.record_id) : ''}</td></tr>`).join('')}</tbody></table></div>
+      <p class="note"><b>${esc(name)}</b>: ${FMT_LABEL(fmt)}, ${E.length} entries in ${C.length} contest${C.length > 1 ? 's' : ''}, ${hit} of ${fileIds.length} players on this slate. <b>Every entry is filled; ${filled} entr${filled === 1 ? 'y that already has a lineup gets' : 'ies that already have a lineup get'} it replaced.</b> Entry IDs, contests, fees and row order are kept. Filling only some entries is not available yet.</p>
+      ${warn.map(w => `<p class="status">${esc(w)}</p>`).join('')}${bad.map(w => `<p class="status err">${esc(w)}</p>`).join('')}
+      ${bad.length ? '' : `<button type="button" class="btn primary" id="beSend">Send to FORGE to fill with build ${esc(b.record_id)}</button>`}`;
+    if (!bad.length) $('#beSend').onclick = () => sendDKEntries(new File([text], name, { type: 'text/csv' }), { build_record_id: b.record_id, build_request_id: b.request_id, build_kind: b.kind, build_n: b.n });
+  }
+  if ($('#beFile')) $('#beFile').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) precheck(await f.text(), f.name); ev.target.value = ''; });
+  async function sendDKEntries(file, link) {
     const st = $('#flStatus'); const say = (m, err) => { if (st) { st.className = 'status' + (err ? ' err' : ''); st.textContent = m; } };
     try {
       if (!OPW) return say('Sign in as owner first (footer: Owner sign-in).', true);
       const csv = await file.text(); if (!/Entry ID/.test(csv)) return say('That is not a DraftKings entries file (no Entry ID column).', true);
-      const r = await fetch('data/upload.owner.enc.json', { cache: 'no-cache' }); if (!r.ok) return say('The upload key is not set up yet.', true);
-      const cfg = await odec(await r.json()); const H = { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, A = 'https://api.github.com/repos/' + cfg.repo;
-      const d = new Date(), day = new Date(d.getTime() - 5 * 36e5).toISOString().slice(0, 10), path = 'inbox/dkentries/' + day + '_' + d.getTime() + '_' + file.name.replace(/[^A-Za-z0-9._-]/g, '_');
-      const j = async (url, opt) => { const x = await fetch(url, Object.assign({ headers: H }, opt)); if (!x.ok) throw new Error(x.status); return x.json(); };
-      say('Sending to FORGE...');
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          const ref = await j(A + '/git/ref/heads/main'), com = await j(A + '/git/commits/' + ref.object.sha), blob = await j(A + '/git/blobs', { method: 'POST', body: JSON.stringify({ content: btoa(unescape(encodeURIComponent(csv))), encoding: 'base64' }) });
-          const tree = await j(A + '/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: com.tree.sha, tree: [{ path, mode: '100644', type: 'blob', sha: blob.sha }] }) });
-          const nc = await j(A + '/git/commits', { method: 'POST', body: JSON.stringify({ message: 'entries to fill: ' + path, tree: tree.sha, parents: [ref.object.sha] }) });
-          await j(A + '/git/refs/heads/main', { method: 'PATCH', body: JSON.stringify({ sha: nc.sha }) }); break;
-        } catch (e) { if (attempt === 2) throw e; await new Promise(z => setTimeout(z, 1500)); }
-      }
-      say('Sent. FORGE is filling it (about 3-4 minutes); this box updates by itself.');
-      const t0 = Date.now(); const poll = async () => { await renderFills(); if (Date.now() - t0 < 10 * 6e4) setTimeout(poll, 30000); }; setTimeout(poll, 60000);
+      const d = new Date(), day = new Date(d.getTime() - 5 * 36e5).toISOString().slice(0, 10), path = 'inbox/dkentries/' + day + '_' + d.getTime() + '_' + file.name.replace(/[^A-Za-z0-9._-]/g, '_').replace(/\.csv$/i, '') + '.csv';
+      const rid = crypto.randomUUID(), man = JSON.stringify(Object.assign({ request_id: rid, filename: file.name, file_sha256: await sha256hex(csv), selection: 'all', asked_client_utc: d.toISOString() }, link || {})) + '\n';
+      say('Sending to FORGE…'); const c = await ghCommit([{ path, text: csv }, { path: path.replace(/\.csv$/, '.request.json'), text: man }], 'entries to fill: ' + path + ' request ' + rid);
+      BE.sentFill = { rid, at: d.toISOString(), commit: c.slice(0, 9) }; say(`Sent ${etTime(d.toISOString())} (request ${rid.slice(0, 8)}). Step 3 follows it.`); pollFills();
     } catch (e) { say('Could not send: ' + e.message, true); }
   }
-  // ---------------------------------------------------------------- (2026-12-06, A-0026) BUILD = FORGE's default portfolio, the SAME lineups the upload fill gives
-  // tools/canonical_build.py runs the production fill on the server at every check and publishes data/<id>.canonical.owner.enc.json (owner password).
-  // Default BUILD reads it: lineups #1..n per contest type, config + evidence status + data time shown. Missing / failed / stale -> an error, nothing built,
-  // never the browser optimizer. The optimizer further down this tab is the Custom (experimental) builder.
-  let CANON = null;
-  const CAN_LABEL = k => /mini-MAX/.test(k) ? 'mini-MAX / 150-max contests' : /Single Entry|^Single entry/i.test(k) ? 'single entry' : /Double Up/.test(k) ? 'Double Up / 50-50' : /20 Entry Max|20-max/.test(k) ? '20-max and other multi-entry GPPs' : 'every contest (lineups #1..n)';
-  function canSlots() { const k = String(D.slate.kind || ''); if (k.includes('tiers')) return D.slate.tiers || []; if (k === 'nba_classic') return ['PG', 'SG', 'SF', 'PF', 'C', 'G', 'F', 'UTIL'];
-    if (k === 'nba_showdown') return ['CPT', 'UTIL', 'UTIL', 'UTIL', 'UTIL', 'UTIL'];   // (A-0030) DraftKings NBA Showdown upload template
-    if (k.includes('showdown') || (D.players || []).some(p => p.cpt_id)) return ['CPT', 'FLEX', 'FLEX', 'FLEX', 'FLEX', 'FLEX']; return ['QB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'FLEX', 'DST']; }
-  function canNames() { const m = {}; (D.players || []).forEach(p => { ['id', 'cpt_id', 'flex_id'].forEach(f => { const v = String(p[f] || ''), x = v.match(/(\d{6,})/); if (x) m[x[1]] = p.name; }); }); return m; }
-  function canStale(c) { const s = D.slate || {}, st = s.status_checked_utc || s.status_refreshed_utc || null;
-    if (c.data_built_utc !== s.built_utc) return `slate data was rebuilt (${s.built_utc}) after FORGE's default was built (${c.data_built_utc})`;
-    if ((c.status_checked_utc || null) !== st) return `player statuses were checked again (${st}) after FORGE's default was built (${c.status_checked_utc})`; return null; }
-  async function loadCanonical(id) {
-    const box = $('#canonBox'); if (!box) return; CANON = null; box.hidden = false;
-    if (!OPW || !ENC) { box.innerHTML = `<p class="note"><b>FORGE default</b>: sign in as owner (footer) to build FORGE's default portfolio. The builder below is a <b>Custom (experimental)</b> builder, not FORGE's default.</p>`; return; }
-    try { const r = await fetch('data/' + id + '.canonical.owner.enc.json', { cache: 'no-cache' }); if (r.ok) CANON = (await odec(await r.json())).canonical; } catch (e) { CANON = null; }
-    renderCanonical();
+  async function refillUpload(upRid) {   // an earlier upload, filled with the build you just made: no new upload
+    const b = BE.build; if (!b) return; const rid = crypto.randomUUID(), t = new Date().toISOString();
+    try { const c = await ghCommit([{ path: 'requests/fill/' + rid + '.json', text: JSON.stringify({ request_id: rid, upload_request_id: upRid, build_record_id: b.record_id, build_request_id: b.request_id, asked_client_utc: t }) + '\n' }], 'fill earlier upload ' + upRid + ' with ' + b.record_id + ' ' + rid);
+      BE.sentFill = { rid, at: t, commit: c.slice(0, 9) }; pollFills(); $('#beStep3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) { alert('Could not send: ' + e.message); }
   }
-  function renderCanonical(msg) {
-    const box = $('#canonBox'), c = CANON; if (!box) return;
-    if (!c) { box.innerHTML = `<p class="note"><b>FORGE default</b>: no FORGE default portfolio is published for this slate yet (it is built at every scheduled check once the slate has a server build). Nothing is built. The builder below is <b>Custom (experimental)</b>.</p>`; return; }
-    if (c.error) { box.innerHTML = `<p class="status err"><b>FORGE default can't run for this slate</b>: ${esc(c.error)} (checked ${esc(c.made_utc || '')} UTC). Nothing was built and no other method is used. The builder below is Custom (experimental).</p>`; return; }
-    const why = canStale(c), keys = Object.keys(c.lineups || {});
-    box.innerHTML = `<h3 style="margin:0 0 4px">FORGE default build</h3><p class="note"><b>${esc(c.config || '')}</b> · ${esc(c.status || 'operational default; research status not recorded; profitability not established')}${c.evidence ? `<br><small>Evidence: ${esc(c.evidence)}</small>` : ''}<br>built ${esc(c.made_utc)} UTC from slate data ${esc(c.data_built_utc || '')} · DK file ${esc(c.salary_file || '')} · ${esc(c.checked || '')}</p>
-      ${why ? `<p class="status err">Stale: ${esc(why)}. Nothing is built until the next check rebuilds it (or upload your entries file on the Entries tab: the server fills it with fresh data).</p>` : `
-      <div class="actions"><label class="note">Contest type <select id="canKind">${keys.map(k => `<option value="${esc(k)}">${esc(CAN_LABEL(k))} (${c.lineups[k].length} built)</option>`).join('')}</select></label>
-      <label class="note">Lineups <input id="canN" type="number" min="1" max="500" value="${Math.min(20, (c.lineups[keys[0]] || []).length) || 1}" style="width:5em"></label>
-      <button type="button" class="btn primary" id="canGo">BUILD</button></div>${String(D.slate.kind || '') === 'nba_showdown' ? `<p class="note">NBA Showdown: 1 CPT (1.5x points and salary) + 5 UTIL. FORGE builds 20 lineups; k entries get #1..k. More than 20 entries in one contest is refused.</p>` : ''}`}<div id="canOut">${msg || ''}</div>`;
-    if (why) return;
-    $('#canGo').onclick = () => {
-      const k = $('#canKind').value, n = Math.max(1, +$('#canN').value || 1), L = c.lineups[k] || [], NM = canNames(), SL = canSlots(), out = $('#canOut');
-      if (n > L.length) { out.innerHTML = String(D.slate.kind || '') === 'nba_showdown' ? `<p class="status err">${esc(c.config)} builds 20 lineups (its backtested size); you asked for ${n}. Nothing was built. An entries upload with more than 20 entries in one contest is refused the same way.</p>` : (c.prefix_stable && !c.extendable) ? `<p class="status err">${esc(c.config)} builds ${L.length} lineups for this contest type (it builds 20 for 20-max contests, 5 for mini-MAX, 1 for single entry); you asked for ${n}. Nothing was built. More entries need a different build, which FORGE does not have for this format.</p>` : c.prefix_stable ? `<p class="status err">FORGE's default has ${L.length} lineups for this contest type; you asked for ${n}. Nothing was built.</p><button type="button" class="btn" id="canMore">Ask FORGE to build ${n}</button> <span class="note">(about 5-15 minutes; or upload your DraftKings entries file on the Entries tab: the fill builds any count)</span>`
-        : `<p class="status err">${L.length} lineups are built for this contest type. Showdown lineups depend on your exact contest plan: upload your DraftKings entries file on the Entries tab and FORGE builds your plan (a FINAL build for plans beyond one 20-max, single entry and Double Up). Nothing was built here.</p>`;
-        const mb = $('#canMore'); if (mb) mb.onclick = () => requestCanonical(n); return; }
-      const P = L.slice(0, n);
-      out.innerHTML = `<p class="status">${esc(c.config)}: ${n} lineup${n > 1 ? 's' : ''} (#1-${n}), the same lineups an upload of ${n} entries in this contest type gets.</p><button type="button" class="btn" id="canCsv">Download DraftKings upload file</button>
-        <div class="tbl-wrap"><table><thead><tr><th>#</th>${SL.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${P.map((l, i) => `<tr><td>${i + 1}</td>${l.map(id => `<td>${esc(NM[id] || id)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-      $('#canCsv').onclick = () => { const csv = [SL.join(',')].concat(P.map(l => l.join(','))).join('\n') + '\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = (D.slate.id || 'forge') + '_FORGE_default_' + n + '.csv'; a.click(); };
-      logBuild(String(D.slate.kind || ''), { config: c.config, canonical: true, kind: k, n }, P.map(l => ({ players: l.map(id => NM[id] || id) })));
-    };
+  async function renderUploads() {   // your earlier uploads for this slate, kept on the server: fill one with the build above
+    const el = $('#beUploads'); if (!el || !D) return; const T = await getOwn('fill_requests'), R = Object.values((T && T.requests) || {}).filter(r => r.slate === D.slate.id && r.upload && !r.upload_request_id);
+    el.innerHTML = !R.length ? '' : `<p class="note"><b>Already uploaded for this slate</b> (kept unchanged on FORGE's server):</p>` + R.sort((a, b) => (b.seen_utc || '').localeCompare(a.seen_utc || '')).map(r => `<p class="note">${esc(r.original_filename || r.upload)} · received ${etTime(r.received_utc || r.seen_utc)} · ${BE.build ? `<button type="button" class="btn small" data-refill="${esc(r.request_id)}">Fill it with build ${esc(BE.build.record_id.slice(-8))}</button>` : 'press FORGE LINEUPS to fill it with a new build'}</p>`).join('');
+    $$('[data-refill]', el).forEach(x => x.onclick = () => refillUpload(x.dataset.refill));
   }
-  async function requestCanonical(n) {
-    const out = $('#canOut'); const say = (m, err) => { out.innerHTML = `<p class="status${err ? ' err' : ''}">${esc(m)}</p>`; };
-    try { const r = await fetch('data/upload.owner.enc.json', { cache: 'no-cache' }); if (!r.ok) return say('The upload key is not set up yet.', true);
-      const cfg = await odec(await r.json()); const H = { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, A = 'https://api.github.com/repos/' + cfg.repo;
-      const j = async (url, opt) => { const x = await fetch(url, Object.assign({ headers: H }, opt)); if (!x.ok) throw new Error(x.status); return x.json(); };
-      const body = JSON.stringify({ slate: D.slate.id, n, asked_utc: new Date().toISOString() }) + '\n', path = 'requests/canonical_now.json';
-      const ref = await j(A + '/git/ref/heads/main'), com = await j(A + '/git/commits/' + ref.object.sha), blob = await j(A + '/git/blobs', { method: 'POST', body: JSON.stringify({ content: btoa(body), encoding: 'base64' }) });
-      const tree = await j(A + '/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: com.tree.sha, tree: [{ path, mode: '100644', type: 'blob', sha: blob.sha }] }) });
-      const nc = await j(A + '/git/commits', { method: 'POST', body: JSON.stringify({ message: 'canonical build request ' + D.slate.id + ' n=' + n, tree: tree.sha, parents: [ref.object.sha] }) });
-      await j(A + '/git/refs/heads/main', { method: 'PATCH', body: JSON.stringify({ sha: nc.sha }) });
-      say(`Asked FORGE to build ${n} for ${D.slate.id}. Reload this slate in about 5-15 minutes.`);
-    } catch (e) { say('Could not send the request: ' + e.message, true); }
-  }
-  if ($('#flFile')) $('#flFile').addEventListener('change', async ev => { const f = ev.target.files[0]; if (f) await sendDKEntries(f); ev.target.value = ''; });
+  // ---- step 3: what FORGE's server filled; a download only for a validated file that is the build you made and matches the server checksum
+  function pollFills() { clearTimeout(BE.fpoll); const go = async () => { await renderFills(); const T = BE.lastFills, r = BE.sentFill && T && T[BE.sentFill.rid]; if (!r || !['ready', 'failed', 'refused'].includes(r.state)) BE.fpoll = setTimeout(go, 30000); }; go(); }
   async function renderFills() {
     const el = $('#fills'); if (!el || !OPW || !ENC) return;
-    try { const r = await fetch('data/fills.owner.enc.json', { cache: 'no-cache' }); if (!r.ok) return; const T = await odec(await r.json()); const K = Object.keys(T.fills || {});
-      if (!K.length) { el.innerHTML = '<p class="note">No filled files yet today.</p>'; return; }
-      el.innerHTML = K.map(k => { const w = T.fills[k]; const id = 'fl_' + k.replace(/[^A-Za-z0-9]/g, '');
-        if (!w.ok) return `<p class="note">Could not fill ${esc(w.src || k)}: ${esc(w.why || '')}</p>`;
-        return `<p><b>${esc(k)}</b> (${esc(w.kind)}): ${w.entries} entries filled ${esc(w.made_utc)} UTC <button class="btn" id="${id}">Download FORGE's filled file</button></p>`; }).join('');
-      K.forEach(k => { const w = T.fills[k]; const b = document.getElementById('fl_' + k.replace(/[^A-Za-z0-9]/g, ''));
-        if (b && w.csv) b.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([w.csv], { type: 'text/csv' })); a.download = k + '_FILLED.csv'; a.click(); }; });
-    } catch (e) { }
+    const T = await getOwn('fill_requests'), R = (T && T.requests) || {}; BE.lastFills = R;
+    const K = Object.keys(R).filter(k => !D || !R[k].slate || R[k].slate === D.slate.id || (BE.sentFill && k === BE.sentFill.rid)).sort((a, b) => (R[b].seen_utc || '').localeCompare(R[a].seen_utc || ''));
+    let html = BE.sentFill && !R[BE.sentFill.rid] ? `<div class="fillrow"><b>Request ${esc(BE.sentFill.rid.slice(0, 8))}</b> · sent ${etTime(BE.sentFill.at)} · waiting for the FORGE relay: ${mins(BE.sentFill.at)} min so far (it runs every 15 min, hourly overnight)</div>` : '';
+    if (!K.length && !html) { el.innerHTML = '<p class="note">No entries requests for this slate yet.</p>'; return; }
+    for (const k of K) { const r = R[k], v = (r.revisions || []).slice(-1)[0] || {}, cur = r.state === 'ready' && v.ok;
+      let why = null; if (cur) why = !v.csv ? 'the filled file is missing in the published data' : (await sha256hex(v.csv)) !== v.output_sha256 ? 'the file received does not match the server checksum' : (v.reconciliation && !v.reconciliation.ok) ? 'it does not reconcile with your upload' : v.matches_build !== true ? 'it is not the FORGE LINEUPS build named' : null;
+      html += `<div class="fillrow${cur && !why ? '' : ' bad'}"><b>${esc(r.original_filename || k)}</b> · request <code>${esc(k.slice(0, 8))}</code> · received ${etTime(r.received_utc || r.seen_utc)}${r.superseded_by ? ` · <span class="note">earlier request (newer: ${esc(r.superseded_by.slice(0, 8))})</span>` : ''}
+        <br><span class="note">${r.build_record_id ? 'lineups from build <code>' + esc(r.build_record_id) + '</code>' : 'no build named'}${r.upload_request_id ? ' · same upload as request ' + esc(r.upload_request_id.slice(0, 8)) : ''}${(r.revisions || []).length ? ` · ${r.revisions.length} revision${r.revisions.length > 1 ? 's' : ''}, newest ${etTime(v.finished_utc)}${v.rechecked_utc ? ', re-checked ' + etTime(v.rechecked_utc) : ''}` : ''}</span>
+        ${cur ? `<br><span class="note">${v.entries} entries · Entry IDs, contests, fees and order reconciled · lineups = build (${esc(JSON.stringify(v.comparison || {}))}) · DraftKings status checked ${etTime(v.status_checked_utc)}</span>` : ''}
+        <br>${!cur ? `<span class="status err">${esc(r.state)}: ${esc(r.reason || v.why || 'waiting')}</span>` : why ? `<span class="status err">No download: ${esc(why)}.</span>` : `<button class="btn primary" data-dl="${esc(k)}">Download the filled DraftKings file</button>`}</div>`; }
+    el.innerHTML = html;
+    $$('[data-dl]', el).forEach(x => x.onclick = () => { const r = R[x.dataset.dl], v = r.revisions.slice(-1)[0]; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([v.csv], { type: 'text/csv' })); a.download = (r.slate || 'forge') + '_' + x.dataset.dl.slice(0, 8) + '_r' + v.rev + '_FILLED.csv'; a.click(); });
   }
   // (2026-11-25, panel review #1) automatic OUT-only swap files: tools/news_swap.py -> site/swaps -> data/swaps.owner.enc.json (owner only)
   async function renderSwaps() {
@@ -3076,9 +3226,8 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       if (!r) return; const nm = r.headers.get('x-name') || '', buf = await r.arrayBuffer(); await c.delete('shared-entries'); if (!buf.byteLength) return;
       if (/standings/i.test(nm) || /\.zip$/i.test(nm)) { show('record'); await sendStandings(nm || 'contest-standings.zip', buf); return; }   // 2026-10-22: standings -> FORGE's inbox
       const text = new TextDecoder().decode(buf); if (!text.trim()) return;
-      DKFILE = text; const id = slateForFile(text); show('dk');
-      if (id && id !== CUR) await loadSlate(id); else fillDK(DKFILE);
-      window.scrollTo({ top: $('#p-dk').offsetTop - 60, behavior: 'smooth' });
+      const id = slateForFile(text); if (id && id !== CUR) await loadSlate(id);   // (2026-12-10) a shared entries file goes to Build & Enter step 2 (checked in the browser, sent only on Send)
+      show('enter'); precheck(text, nm || 'DKEntries.csv'); $('#beStep2').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {}
   }
 
@@ -3389,19 +3538,38 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const games = [...new Set(P.map(p => p.game))].sort(); $('#nbaGame').innerHTML = '<option value="">All games</option>' + games.map(g => { const gl = (data.game_lines || {})[g]; return `<option value="${g}">${g}${gl && gl.total ? ' · total ' + gl.total + ', home ' + (gl.home_spread > 0 ? '+' : '') + gl.home_spread : ''}</option>`; }).join('');
     $('#nbaSearch').oninput = renderNBATable; $('#nbaGame').onchange = renderNBATable;
     $$('#nbaTable th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; NB.dir = NB.sort === k ? -NB.dir : -1; NB.sort = k; renderNBATable(); });
-    renderNBATable(); try { nbaTeams(); rangeChart('#nbaRangeBox', '#nbaRange', 40); NSIM = null; $('#nbaSimOut').innerHTML = ''; $('#nbaSimStatus').textContent = data.simnba ? 'Build lineups on the Build tab, then simulate them here.' : 'No simulation for this slate yet.'; } catch (e) { console.error(e); }
+    renderNBATable(); try { nbaTeams(); rangeChart('#nbaRangeBox', '#nbaRange', 40); NSIM = null; $('#nbaSimOut').innerHTML = ''; $('#nbaSimStatus').textContent = data.simnba ? 'Run the experimental optimizer in Lab, then simulate those lineups here.' : 'No simulation for this slate yet.'; } catch (e) { console.error(e); }
     $('#nbaBGame').innerHTML = $('#nbaGame').innerHTML; $('#nbaBSearch').value = ''; renderNBABuild();
     $('#nbaVaryBox').hidden = !(VARY_S && s.kind === 'nba_classic') || !!data.owner;   // (2026-11-04 A10) owner builds are exact (no jitter); friends keep the variety
     { const la = $('#nbaLsAll'); if (la) { if (data.owner) la.checked = false; la.closest('label').hidden = !!data.owner; } }   // owner late swap = replace OUT players only (re-optimize untested; 10/31 cost)
   }
+  function nbaDetail(b) {   // (2026-12-10 phase 5) the full line of one player, nothing hidden: every stat, engine, chance to play, why, status
+    const tr = b.closest('tr'), open = b.getAttribute('aria-expanded') === 'true', nx = tr.nextElementSibling;
+    if (open) { if (nx && nx.classList.contains('xrow')) nx.remove(); b.setAttribute('aria-expanded', 'false'); b.textContent = '▸'; return; }
+    const p = NB.rows[+tr.dataset.ix], E = p.eng || {}, f = (v, d) => v == null ? '—' : fmt(v, d);
+    const line = (lab, v) => `<div><dt>${lab}</dt><dd>${v}</dd></div>`, ncol = tr.children.length;
+    const html = [line('Team · game', esc(p.team + ' · ' + p.game)), line('Salary', p.sal ? money(p.sal) : '—'), line('Projection', f(p.proj)), line('A15 projection', f(p.a15_xp)), line('A15 minutes', f(p.a15_min, 1)), line('Value', f(p.value, 2)),
+      ...['pts', 'reb', 'ast', 'tpm', 'stl', 'blk'].map(k => line(k.toUpperCase() + (p[k] == null && E[k] != null ? ' (engine)' : ''), p[k] != null ? fmt(p[k]) : f(E[k]))), line('TOV (engine)', f(E.tov)), line('Double-double', p.dd == null ? '—' : fmt(100 * p.dd, 0) + '%'),
+      line('FORGE engine projection', f(E.proj) + (E.note ? ' · ' + esc(E.note) : '')), line('Engine minutes', f(E.min, 1)), line('Chance he plays', E.play != null ? Math.round(100 * E.play) + '%' : '—'),
+      p.cpt_sal ? line('Captain salary', money(p.cpt_sal)) : '', p.p_top != null ? line('Top-scorer chance', fmt(100 * p.p_top, 1) + '%') : '', line('Projection source', esc(p.source || 'props')),
+      line('Status', esc([p.status, p.status_level].filter(Boolean).join(' · ') || 'active')), p.why ? line('Why no line', esc(p.why)) : '', p.role ? line('Role note', esc(p.role)) : ''].join('');
+    tr.insertAdjacentHTML('afterend', `<tr class="xrow"><td colspan="${ncol}"><dl class="xdl">${html}</dl></td></tr>`); b.setAttribute('aria-expanded', 'true'); b.textContent = '▾';
+  }
+  function labelCells(t) {   // phone cards: each cell carries its column name
+    if (!t || !t.tHead) return; const H = [...t.tHead.rows[0].cells].map(c => c.textContent.trim());
+    [...t.tBodies[0].rows].forEach(r => { if (r.classList.contains('xrow')) return; [...r.cells].forEach((c, i) => { if (H[i] && !c.classList.contains('who')) c.dataset.label = H[i]; }); });
+  }
+  ['#nbaTable', '#ctable'].forEach(sel => { const t = $(sel); if (t && t.tBodies[0]) new MutationObserver(() => labelCells(t)).observe(t.tBodies[0], { childList: true }); });
+  function setNbaCols(v) { document.body.dataset.ncols = v; $$('#nbaCols button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); LS.set('forge_ncols', v); }
+  if ($('#nbaCols')) { $$('#nbaCols button').forEach(b => b.onclick = () => setNbaCols(b.dataset.v)); setNbaCols(LS.get('forge_ncols') || 'stat'); }
   function renderNBATable() {
     const q = ($('#nbaSearch').value || '').toLowerCase(), g = $('#nbaGame').value;
     const R = D.players.filter(p => (!q || p.name.toLowerCase().includes(q)) && (!g || p.game === g)).sort((a, b) => { const x = a[NB.sort], y = b[NB.sort]; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * NB.dir; });
     $('#nbaCount').textContent = `${R.length} players`;
-    $('#nbaTable tbody').innerHTML = R.map(p => `<tr><td class="who"><b>${p.name}</b>${p.status_level === 'UNKNOWN' ? ` <span class="tag" title="${stTip(p)}">status ?</span>` : p.status ? ` <span class="tag${NBOUT(p) ? ' out' : ''}" title="${stTip(p)}">${esc(p.status)}</span>` : ''}${p.new_starter ? ` <span class="tag" title="Confirmed new starter: projection +${p.start_bump} (NBA-START1)">New starter +${p.start_bump}</span>` : ''}${p.source === 'dk average' ? ' <small class="dim">DK avg stand-in</small>' : p.source === 'forge engine' ? ' <small class="dim">no line · FORGE engine</small>' : (p.proj == null ? ' <small class="dim">no props</small>' : '')}${p.why ? `<br><small class="dim">Why no line: ${esc(p.why)}</small>` : ''}${p.role ? `<br><small class="warn">⚑ ${esc(p.role)}</small>` : ''}</td><td><span class="pos">${p.pos}</span>${p.rpos ? ` <small>${p.rpos}</small>` : ''}</td><td>${p.team}</td><td><small>${p.game}</small></td><td class="n">${p.sal ? money(p.sal) : '—'}</td><td class="n"><b>${fmt(p.proj)}</b></td><td class="n">${p.a15_xp != null ? fmt(p.a15_xp) : '—'}</td><td class="n">${p.a15_min != null ? fmt(p.a15_min, 1) : (p.eng && p.eng.min != null ? `<i class="dim" title="FORGE engine minutes (not the A15 model)">${fmt(p.eng.min, 1)}</i>` : '—')}</td><td class="n">${fmt(p.value, 2)}</td>
-      ${['pts', 'reb', 'ast', 'tpm', 'stl', 'blk'].map(k => `<td class="n">${p[k] != null ? fmt(p[k]) : (p.eng && p.eng[k] != null ? `<i class="dim" title="No line posted: FORGE engine number (display only)">${fmt(p.eng[k])}</i>` : '—')}</td>`).join('')}<td class="n">${p.eng ? fmt(p.eng.tov) : '—'}</td><td class="n">${p.dd == null ? '—' : fmt(100 * p.dd, 0) + '%'}</td><td class="n" title="${p.eng && p.eng.note ? esc(p.eng.note) : 'FORGE engine'}">${p.eng ? fmt(p.eng.proj) + (p.eng.note ? '*' : '') : '—'}</td><td class="n">${p.eng ? Math.round(100 * p.eng.play) + '%' : '—'}</td><td class="n sdcol">${p.cpt_sal ? money(p.cpt_sal) : '—'}</td><td class="n sdcol">${p.p_top == null ? '—' : fmt(100 * p.p_top, 1) + '%'}</td>
-      <td><input type="checkbox" data-n="${p.name}" ${NB.out.has(p.name) ? 'checked' : ''} ${p.proj == null ? 'disabled' : ''} aria-label="Exclude ${p.name}"></td></tr>`).join('');
-    $$('#nbaTable tbody input[type=checkbox]').forEach(cb => cb.onchange = () => { cb.checked ? (NB.out.add(cb.dataset.n), NB.lock.delete(cb.dataset.n)) : NB.out.delete(cb.dataset.n); renderNBABuild(); });
+    $('#nbaTable tbody').innerHTML = R.map((p, ix) => `<tr data-ix="${ix}"><td class="xc"><button type="button" class="xb" aria-expanded="false" aria-label="Details for ${esc(p.name)}">▸</button></td><td class="who"><b>${p.name}</b>${p.status_level === 'UNKNOWN' ? ` <span class="tag" title="${stTip(p)}">status ?</span>` : p.status ? ` <span class="tag${NBOUT(p) ? ' out' : ''}" title="${stTip(p)}">${esc(p.status)}</span>` : ''}${p.new_starter ? ` <span class="tag" title="Confirmed new starter: projection +${p.start_bump} (NBA-START1)">New starter +${p.start_bump}</span>` : ''}${p.source === 'dk average' ? ' <small class="dim">DK avg stand-in</small>' : p.source === 'forge engine' ? ' <small class="dim">no line · FORGE engine</small>' : (p.proj == null ? ' <small class="dim">no props</small>' : '')}${p.why ? `<br><small class="dim">Why no line: ${esc(p.why)}</small>` : ''}${p.role ? `<br><small class="warn">⚑ ${esc(p.role)}</small>` : ''}<br><small class="dim">${esc(p.team)} · ${esc(p.game)}</small></td><td><span class="pos">${p.pos}</span>${p.rpos ? ` <small>${p.rpos}</small>` : ''}</td><td class="n">${p.sal ? money(p.sal) : '—'}</td><td class="n"><b>${fmt(p.proj)}</b></td><td class="n">${p.a15_xp != null ? fmt(p.a15_xp) : '—'}</td><td class="n">${p.a15_min != null ? fmt(p.a15_min, 1) : (p.eng && p.eng.min != null ? `<i class="dim" title="FORGE engine minutes (not the A15 model)">${fmt(p.eng.min, 1)}</i>` : '—')}</td><td class="n">${fmt(p.value, 2)}</td>
+      <td class="n sdcol">${p.cpt_sal ? money(p.cpt_sal) : '—'}</td><td class="n sdcol">${p.p_top == null ? '—' : fmt(100 * p.p_top, 1) + '%'}</td>
+      ${['pts', 'reb', 'ast', 'tpm', 'stl', 'blk'].map(k => `<td class="n ng-stat">${p[k] != null ? fmt(p[k]) : (p.eng && p.eng[k] != null ? `<i class="dim" title="No line posted: FORGE engine number (display only)">${fmt(p.eng[k])}</i>` : '—')}</td>`).join('')}<td class="n ng-stat">${p.eng ? fmt(p.eng.tov) : '—'}</td><td class="n ng-stat">${p.dd == null ? '—' : fmt(100 * p.dd, 0) + '%'}</td><td class="n ng-eng" title="${p.eng && p.eng.note ? esc(p.eng.note) : 'FORGE engine'}">${p.eng ? fmt(p.eng.proj) + (p.eng.note ? '*' : '') : '—'}</td><td class="n ng-eng">${p.eng ? Math.round(100 * p.eng.play) + '%' : '—'}</td></tr>`).join('');
+    NB.rows = R; $$('#nbaTable .xb').forEach(b => b.onclick = () => nbaDetail(b));
   }
   $('#nbaUniq').addEventListener('input', () => { $('#nbaUniq').dataset.touched = '1'; });
   $('#nbaRun').addEventListener('click', async () => { $('#nbaN').value = Math.max(...parseSizes($('#nbaEntries').value)); try { await nbaBuild(); } catch (e) { NB.result = null; const st = $('#nbaStatus'); st.className = 'status err'; st.textContent = 'Build stopped: ' + e.message; return; } nbaPlan(); });
@@ -3822,7 +3990,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   }
   let NBAEXP = {};
   $('#nbaDkFile').addEventListener('change', async ev => { const f = ev.target.files[0]; if (!f) return; NBADK = await f.text(); NBADKONLY = null; ev.target.value = ''; nbaFillDK(NBADK); });
-  $('#nbaCsv2').addEventListener('click', () => { if (NB.result && NB.result.length) $('#nbaCsv').click(); else $('#nbaCsv2s').textContent = 'No NBA lineups yet: press Forge NBA lineups in Build first.'; });
+  $('#nbaCsv2').addEventListener('click', () => { if (NB.result && NB.result.length) $('#nbaCsv').click(); else $('#nbaCsv2s').textContent = 'No NBA lineups yet: run the experimental optimizer in Lab first.'; });
   $('#nbaCsv').addEventListener('click', () => {
     const sd = D.slate.kind === 'nba_showdown';
     const rows = sd ? ['CPT,UTIL,UTIL,UTIL,UTIL,UTIL', ...NB.result.map(c => c.lu.map((p, j) => `"${p.name} (${j ? p.id : p.cpt_id})"`).join(','))].join('\n')
