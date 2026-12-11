@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="791b2916c2e8"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="39ad5027d1f6"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -3143,10 +3143,10 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       <label class="note">Lineups <input id="beN" type="number" min="1" max="150" value="${nDef}" style="width:5em"></label>
       ${keys.length > 1 ? `<label class="note">Contest type <select id="beKind">${keys.map(k => `<option value="${esc(k)}"${k === BE.kind ? ' selected' : ''}>${esc(CAN_LABEL(k))}</option>`).join('')}</select></label>` : ''}
       <button type="button" class="btn primary" id="beGo">FORGE LINEUPS</button><label class="note"><input type="checkbox" id="beForce"> rebuild even if nothing changed</label></div>
-      <p class="note">Each press is a new request. FORGE's relay captures DraftKings again, refreshes statuses, then builds with the production default, or uses the newest production build when its inputs are identical (and says so).</p><div id="beOut">${msg || ''}</div>`;
+      <p class="note">Each press starts FORGE's production build on its server within about 30 seconds: it captures DraftKings again, refreshes statuses, then builds with the production default, or uses the newest production build when its inputs are identical (and says so). Usually done in 3-5 minutes.</p><div id="beOut">${msg || ''}</div>`;
     $('#beGo').onclick = forgeLineups;
     if (!BE.req && !BE.build) { try { BE.req = sessionStorage.getItem('forge_be_req_' + D.slate.id); } catch (e) {} }
-    if (BE.build) showBuild(); else if (BE.req) pollReq();
+    if (BE.build) showBuild(); else if (BE.req) { lockGo(true); pollReq(); }
   }
   async function getOwn(name) { try { const r = await fetch('data/' + name + '.owner.enc.json', { cache: 'no-cache' }); return r.ok ? await odec(await r.json()) : null; } catch (e) { return null; } }
   async function ghCommit(files, message) {   // owner upload key -> one commit on forge-os main; returns the commit sha
@@ -3162,31 +3162,39 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       } catch (e) { if (attempt >= 2) throw e; await new Promise(z => setTimeout(z, 1500)); } }
   }
   async function forgeLineups() {   // EVERY click = a new build request with its own record; the server decides rebuild vs verified-current reuse
+    if (BE.req) return;   // (2026-12-10) one request at a time per page: an accidental second click does nothing while one is running
     const n = Math.max(1, Math.min(150, +$('#beN').value || 1)), k = $('#beKind') ? $('#beKind').value : Object.keys((CANON && CANON.lineups) || { 'every contest': 1 })[0], force = !!($('#beForce') && $('#beForce').checked);
-    BE.n = n; BE.kind = k; BE.build = null; const rid = crypto.randomUUID(), t = new Date().toISOString();
+    BE.n = n; BE.kind = k; BE.build = null; lockGo(true); const rid = crypto.randomUUID(), t = new Date().toISOString();
     $('#beOut').innerHTML = '<p class="status">Sending your build request to FORGE…</p>';
     try { const q = await submitReq('build', { slate: D.slate.id, n, kind: k, force, asked_client_utc: t }, () => [{ path: 'requests/build/' + rid + '.json', text: JSON.stringify({ request_id: rid, slate: D.slate.id, n, kind: k, force, asked_client_utc: t }) + '\n' }], 'FORGE LINEUPS ' + D.slate.id + ' n=' + n + (force ? ' force' : '') + ' ' + rid);
       const id_ = q.rid || rid; BE.req = id_; BE.sent = { at: t, commit: q.how }; try { sessionStorage.setItem('forge_be_req_' + D.slate.id, id_); } catch (e) {} pollReq();
-    } catch (e) { $('#beOut').innerHTML = `<p class="status err">Could not send the build request (${esc(e.message)}). Nothing was built.</p>`; }
+    } catch (e) { lockGo(false); $('#beOut').innerHTML = `<p class="status err">Could not send the build request (${esc(e.message)}). Nothing was built.</p>`; }
   }
+  async function liveStatus(rid) {   // (2026-12-10 on-demand) the worker's progress: forge-lab branch reqstatus, req/<id>.json (state + times only)
+    try { const cfg = await inboxCfg(), H = { Accept: 'application/vnd.github.raw' }; if (cfg && cfg.token) H.Authorization = 'Bearer ' + cfg.token;
+      const r = await fetch('https://api.github.com/repos/ForgeDFS/forge-lab/contents/req/' + rid + '.json?ref=reqstatus', { headers: H, cache: 'no-store' }); return r.ok ? await r.json() : null; } catch (e) { return null; } }
   async function pollReq() {
-    if (!BE.req) return; clearTimeout(BE.poll); const T = await reqState('build'), s = ((T && T.requests) || {})[BE.req] || {};
+    if (!BE.req) return; clearTimeout(BE.poll); const T = await reqState('build'), s = ((T && T.requests) || {})[BE.req] || {}, L = s.state ? null : await liveStatus(BE.req);
+    if (L && !s.state) { s.state = /building/.test(L.state) ? 'building' : /finishing/.test(L.state) ? 'building' : 'checking inputs'; s.received_utc = L.picked_up_utc; s.picked_up_utc = L.picked_up_utc;
+      if (L.build_started_utc) s.build_started_utc = L.build_started_utc; if (/finishing/.test(L.state)) s._finishing = L.result || 'done'; }
     const step = (on, done, label, t) => `<li class="${done ? 'done' : on ? 'on' : ''}">${label}${t ? ' <span class="note">' + t + '</span>' : ''}</li>`, fin = ['built', 'reused', 'failed', 'refused', 'expired'].includes(s.state);
     $('#beOut').innerHTML = `<p class="note">Build request <code>${esc(BE.req.slice(0, 8))}</code> · ${BE.n} lineups${BE.sent ? ' · sent ' + etTime(BE.sent.at) : ''}</p><ol class="bestatus">
       ${step(true, true, 'Request sent to FORGE', BE.sent ? esc(BE.sent.commit) : '')}
-      ${step(!s.state, !!s.state, s.state ? 'Received by the FORGE relay' : 'Waiting for the FORGE relay', s.state ? etTime(s.received_utc || s.seen_utc) : (BE.sent ? `${mins(BE.sent.at)} min so far · the relay runs every 15 min (hourly overnight)` : ''))}
+      ${step(!s.state, !!s.state, s.state ? 'Picked up by FORGE' : 'Waiting for FORGE to pick it up', s.state ? etTime(s.picked_up_utc || s.received_utc || s.seen_utc) : (BE.sent ? `${Math.max(0, Math.round((Date.now() - new Date(BE.sent.at)) / 1000))} s so far · FORGE normally starts within 30 s` : ''))}
       ${step(s.state === 'checking inputs', !!s.inputs_checked_utc, 'DraftKings capture + status refresh + input check', s.inputs_checked_utc ? etTime(s.inputs_checked_utc) + (s.input_steps && Object.values(s.input_steps).some(v => /FAILED|skipped/.test(v)) ? ' · some steps failed or were skipped (see below)' : '') : '')}
       ${s.state === 'reused' ? step(true, true, `Inputs unchanged: verified current production build <code>${esc(s.record_id)}</code> used (not rebuilt)`, etTime(s.built_utc)) : step(s.state === 'building', ['built', 'failed'].includes(s.state), 'Production build (tools/canonical_build.py)', s.build_started_utc ? etTime(s.build_started_utc) : '')}
+      ${s._finishing ? step(true, false, 'Build finished: validating and publishing your lineups', '') : ''}
       ${s.state === 'built' ? step(true, true, `Built and recorded: production record <code>${esc(s.record_id)}</code>`, etTime(s.finished_utc)) : ''}
       ${['failed', 'refused', 'expired'].includes(s.state) ? `<li class="bad">${esc(s.state)}: ${esc(s.reason || '')}</li>` : ''}</ol>`;
     if (s.state === 'built' || s.state === 'reused') {
       if (s.covers_n === false) { $('#beOut').insertAdjacentHTML('beforeend', `<p class="status err">${esc(s.reason)}</p>`); BE.req = null; return; }
       await loadCanonical(D.slate.id); const c = CANON, L = c && c.record_id === s.record_id ? (c.lineups || {})[s.kind] || [] : [];
-      if (L.length < BE.n) { $('#beOut').insertAdjacentHTML('beforeend', `<p class="status">Waiting for the site to publish record ${esc(s.record_id)} (it publishes right after the relay commits).</p>`); BE.poll = setTimeout(pollReq, 30000); return; }
-      BE.build = Object.assign({ record_id: s.record_id, config: s.config, made_utc: s.built_utc, kind: s.kind, n: BE.n, L: L.slice(0, BE.n), request_id: BE.req }, { st: s }); BE.req = null; showBuild();
+      if (L.length < BE.n) { $('#beOut').insertAdjacentHTML('beforeend', `<p class="status">Waiting for the site to publish record ${esc(s.record_id)} (it publishes right after the relay commits).</p>`); BE.poll = setTimeout(pollReq, 10000); return; }
+      BE.build = Object.assign({ record_id: s.record_id, config: s.config, made_utc: s.built_utc, kind: s.kind, n: BE.n, L: L.slice(0, BE.n), request_id: BE.req }, { st: s }); BE.req = null; lockGo(false); showBuild();
       $('#beStep2').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-    if (!fin) BE.poll = setTimeout(pollReq, 30000); else BE.req = null;
+    if (!fin) BE.poll = setTimeout(pollReq, 10000); else { BE.req = null; lockGo(false); }
   }
+  function lockGo(on) { const b = $('#beGo'); if (b) { b.disabled = !!on; b.textContent = on ? 'FORGE LINEUPS: building…' : 'FORGE LINEUPS'; } }
   function showBuild() {
     const b = BE.build, NM = canNames(), SL = canSlots(), s = b.st || {}, m = s.methodology || {}; if (!b) return;
     $('#beOut').innerHTML = `<p class="status ok"><b>${b.n} FORGE production lineup${b.n > 1 ? 's' : ''}</b> (#1-${b.n}, ${esc(CAN_LABEL(b.kind))}) · production record <code>${esc(b.record_id)}</code></p>
@@ -3263,12 +3271,12 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     $$('[data-refill]', el).forEach(x => x.onclick = () => refillUpload(x.dataset.refill));
   }
   // ---- step 3: what FORGE's server filled; a download only for a validated file that is the build you made and matches the server checksum
-  function pollFills() { clearTimeout(BE.fpoll); const go = async () => { await renderFills(); const T = BE.lastFills, r = BE.sentFill && T && T[BE.sentFill.rid]; if (!r || !['ready', 'failed', 'refused'].includes(r.state)) BE.fpoll = setTimeout(go, 30000); }; go(); }
+  function pollFills() { clearTimeout(BE.fpoll); const go = async () => { await renderFills(); const T = BE.lastFills, r = BE.sentFill && T && T[BE.sentFill.rid]; if (!r || !['ready', 'failed', 'refused'].includes(r.state)) BE.fpoll = setTimeout(go, 10000); }; go(); }
   async function renderFills() {
     const el = $('#fills'); if (!el || !(OPW || ACCT.me) || !ENC) return;
     const T = await reqState('fill'), R = (T && T.requests) || {}; BE.lastFills = R;
     const K = Object.keys(R).filter(k => !D || !R[k].slate || R[k].slate === D.slate.id || (BE.sentFill && k === BE.sentFill.rid)).sort((a, b) => (R[b].seen_utc || '').localeCompare(R[a].seen_utc || ''));
-    let html = BE.sentFill && !R[BE.sentFill.rid] ? `<div class="fillrow"><b>Request ${esc(BE.sentFill.rid.slice(0, 8))}</b> · sent ${etTime(BE.sentFill.at)} · waiting for the FORGE relay: ${mins(BE.sentFill.at)} min so far (it runs every 15 min, hourly overnight)</div>` : '';
+    let html = BE.sentFill && !R[BE.sentFill.rid] ? `<div class="fillrow"><b>Request ${esc(BE.sentFill.rid.slice(0, 8))}</b> · sent ${etTime(BE.sentFill.at)} · waiting for FORGE to pick it up: ${mins(BE.sentFill.at)} min so far (normally within 30 s)</div>` : '';
     if (!K.length && !html) { el.innerHTML = '<p class="note">No entries requests for this slate yet.</p>'; return; }
     for (const k of K) { const r = R[k], v = (r.revisions || []).slice(-1)[0] || {}, cur = r.state === 'ready' && v.ok;
       let why = null; if (cur) why = !v.csv ? 'the filled file is missing in the published data' : (await sha256hex(v.csv)) !== v.output_sha256 ? 'the file received does not match the server checksum' : (v.reconciliation && !v.reconciliation.ok) ? 'it does not reconcile with your upload' : v.matches_build !== true ? 'it is not the FORGE LINEUPS build named' : null;
