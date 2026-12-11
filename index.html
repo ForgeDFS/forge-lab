@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="39ad5027d1f6"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="bd61567e0e48"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -3188,7 +3188,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       ${['failed', 'refused', 'expired'].includes(s.state) ? `<li class="bad">${esc(s.state)}: ${esc(s.reason || '')}</li>` : ''}</ol>`;
     if (s.state === 'built' || s.state === 'reused') {
       if (s.covers_n === false) { $('#beOut').insertAdjacentHTML('beforeend', `<p class="status err">${esc(s.reason)}</p>`); BE.req = null; return; }
-      await loadCanonical(D.slate.id); const c = CANON, L = c && c.record_id === s.record_id ? (c.lineups || {})[s.kind] || [] : [];
+      await loadCanonical(D.slate.id); const c = CANON, L = s.lineups ? s.lineups : c && c.record_id === s.record_id ? (c.lineups || {})[s.kind] || [] : [];   // (2026-12-10) a FINAL build carries its own lineups
       if (L.length < BE.n) { $('#beOut').insertAdjacentHTML('beforeend', `<p class="status">Waiting for the site to publish record ${esc(s.record_id)} (it publishes right after the relay commits).</p>`); BE.poll = setTimeout(pollReq, 10000); return; }
       BE.build = Object.assign({ record_id: s.record_id, config: s.config, made_utc: s.built_utc, kind: s.kind, n: BE.n, L: L.slice(0, BE.n), request_id: BE.req }, { st: s }); BE.req = null; lockGo(false); showBuild();
       $('#beStep2').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
