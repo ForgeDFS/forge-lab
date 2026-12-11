@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="bd61567e0e48"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="29c0e35f0e34"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -2829,6 +2829,12 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   const EM = { L: [], i: 0, key: '', wake: null };
   function emSets() {        // [{label, lineups:[{slots:[{slot, name, pos, team, sal}], contest}]}]
     const kind = D.slate.kind === 'classic' ? 'classic' : 'showdown', out = [];
+    if (BE.build && BE.build.L && BE.build.L.length && BE.sid === D.slate.id) {   // (2026-12-10, FORGE: testers on phones enter by hand) FORGE LINEUPS first
+      const SL = canSlots(), byId = {};
+      (D.players || []).forEach(p => ['id', 'cpt_id', 'flex_id'].forEach(f => { const m = String(p[f] || '').match(/(\d{6,})/); if (m) byId[m[1]] = { p, cpt: f === 'cpt_id' }; }));
+      out.push({ label: `FORGE LINEUPS (${BE.build.L.length})`, lineups: BE.build.L.map(l => ({ contest: 'FORGE LINEUPS ' + BE.build.record_id.slice(-8), slots: l.map((id, j) => {
+        const x = byId[String(id)] || {}, q = x.p || { name: String(id) }; return { slot: SL[j] || '', name: q.name, pos: q.pos, team: q.team, sal: x.cpt && q.cpt_sal ? q.cpt_sal : q.sal }; }) })) });
+    }
     const toSlots = l => kind === 'classic'
       ? (l.players || l.lineup || []).map(p => { const q = typeof p === 'string' ? (D.players.find(z => z.name === p) || { name: p }) : p; return { slot: q.slot || q.pos, name: q.name, pos: q.pos, team: q.team, sal: q.sal }; })
       : [l.cpt, ...l.flex].map((n, k) => { const q = D.players.find(z => z.name === n) || { name: n }; return { slot: k ? 'FLEX' : 'CPT', name: n, pos: q.pos, team: q.team, sal: q.sal ? (k ? q.sal : Math.round(q.sal * 1.5)) : null }; });
@@ -3121,7 +3127,10 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   const etTime = u => { if (!u) return '?'; const t = new Date(String(u).replace(' UTC', 'Z').replace(/^(\d{4}-\d\d-\d\d) /, '$1T')); return isNaN(t) ? esc(u) : t.toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET'; };
   const mins = u => { const t = new Date(String(u).replace(' UTC', 'Z')); return isNaN(t) ? null : Math.round((Date.now() - t) / 6e4); };
   async function sha256hex(text) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-  function canSlots() { const k = String(D.slate.kind || ''); if (k.includes('tiers')) return D.slate.tiers || []; if (k === 'nba_classic') return ['PG', 'SG', 'SF', 'PF', 'C', 'G', 'F', 'UTIL'];
+  function slateKind() { const k = String(D.slate.kind || ''); if (k) return k;   // (2026-12-10) slate files without a kind (NFL Showdown MIN@NE)
+    if ((D.players || []).some(p => p.cpt_id)) return String(D.slate.id || '').startsWith('NBA') ? 'nba_showdown' : 'showdown';
+    if ((D.players || []).some(p => /QB/.test(String(p.pos || '')))) return 'classic'; return ''; }
+  function canSlots() { const k = slateKind(); if (k.includes('tiers')) return D.slate.tiers || []; if (k === 'nba_classic') return ['PG', 'SG', 'SF', 'PF', 'C', 'G', 'F', 'UTIL'];
     if (k === 'nba_showdown') return ['CPT', 'UTIL', 'UTIL', 'UTIL', 'UTIL', 'UTIL'];
     if (k.includes('showdown') || (D.players || []).some(p => p.cpt_id)) return ['CPT', 'FLEX', 'FLEX', 'FLEX', 'FLEX', 'FLEX']; return ['QB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'FLEX', 'DST']; }
   function canNames() { const m = {}; (D.players || []).forEach(p => { ['id', 'cpt_id', 'flex_id'].forEach(f => { const v = String(p[f] || ''), x = v.match(/(\d{6,})/); if (x) m[x[1]] = p.name; }); }); return m; }
@@ -3136,7 +3145,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   }
   function renderBE(msg) {
     const box = $('#canonBox'); renderAcct(); if (!box || !D) return;
-    const c = CANON, kind = String(D.slate.kind || ''), keys = c && c.lineups ? Object.keys(c.lineups) : [];
+    const c = CANON, kind = slateKind(), keys = c && c.lineups ? Object.keys(c.lineups) : [];
     const head = `<p class="note">Slate <b>${esc(D.slate.id)}</b> · ${esc(FMT_LABEL(kind))} · production default <b>${esc((c && c.config) || (ACCT.me ? 'shown with your first FORGE LINEUPS on this slate' : 'not built yet'))}</b>${c && c.version ? ' (' + esc(c.version) + ')' : ''}. The default is set by FORGE's configuration, not on this page: nothing here can change the strategy.</p>`;
     const nDef = BE.n || Math.min(20, (c && keys.length && c.lineups[keys[0]].length) || 20);
     box.innerHTML = head + `<div class="actions">
@@ -3175,6 +3184,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       const r = await fetch('https://api.github.com/repos/ForgeDFS/forge-lab/contents/req/' + rid + '.json?ref=reqstatus', { headers: H, cache: 'no-store' }); return r.ok ? await r.json() : null; } catch (e) { return null; } }
   async function pollReq() {
     if (!BE.req) return; clearTimeout(BE.poll); const T = await reqState('build'), s = ((T && T.requests) || {})[BE.req] || {}, L = s.state ? null : await liveStatus(BE.req);
+    if (!BE.n && s.n) BE.n = +s.n;   // (2026-12-10) a request restored after a reload keeps its lineup count ("null lineups" before)
     if (L && !s.state) { s.state = /building/.test(L.state) ? 'building' : /finishing/.test(L.state) ? 'building' : 'checking inputs'; s.received_utc = L.picked_up_utc; s.picked_up_utc = L.picked_up_utc;
       if (L.build_started_utc) s.build_started_utc = L.build_started_utc; if (/finishing/.test(L.state)) s._finishing = L.result || 'done'; }
     const step = (on, done, label, t) => `<li class="${done ? 'done' : on ? 'on' : ''}">${label}${t ? ' <span class="note">' + t + '</span>' : ''}</li>`, fin = ['built', 'reused', 'failed', 'refused', 'expired'].includes(s.state);
@@ -3205,9 +3215,11 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
         <dt>Methodology</dt><dd><b>${esc(m.config || b.config)}</b>${m.version ? ' · ' + esc(m.version) : ''}${m.construction ? '<br><span class="note">' + esc(m.construction) + '</span>' : ''}</dd>
         <dt>Research support</dt><dd class="note">${esc(m.research || 'not recorded')}</dd>
         <dt>Profitability</dt><dd class="note">${esc(m.profitability || 'not established')}</dd></dl>
-      <div class="actions"><button type="button" class="btn primary" id="beNext">Next: my DraftKings entries &darr;</button><button type="button" class="btn" id="beCsv">Download as an Upload Lineups file</button></div>
-      <details><summary>The ${b.n} lineups</summary><div class="tbl-wrap"><table><thead><tr><th>#</th>${SL.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${b.L.map((l, i) => `<tr><td>${i + 1}</td>${l.map(id => `<td>${esc(NM[id] || id)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+      <div class="actions"><button type="button" class="btn primary" id="beHand">Enter by hand, one at a time</button><button type="button" class="btn" id="beNext">Next: fill my DraftKings entries file &darr;</button><button type="button" class="btn" id="beCsv">Download as an Upload Lineups file</button></div>
+      <p class="note">On your phone: <b>Enter by hand</b> shows one lineup at a time, tracks which ones you've entered, and keeps your place. The full list is below.</p>
+      <details open><summary>The ${b.n} lineups</summary><div class="tbl-wrap"><table><thead><tr><th>#</th>${SL.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${b.L.map((l, i) => `<tr><td>${i + 1}</td>${l.map(id => `<td>${esc(NM[id] || id)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
     $('#beCsv').onclick = () => { const csv = [SL.join(',')].concat(b.L.map(l => l.join(','))).join('\n') + '\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = D.slate.id + '_FORGE_LINEUPS_' + b.record_id.slice(-8) + '.csv'; a.click(); };
+    $('#beHand').onclick = () => emGo(0);
     $('#beNext').onclick = () => { const s2 = $('#beStep2'); s2.classList.add('hl'); s2.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => s2.classList.remove('hl'), 2500); };
     if (BE.pre) precheck(BE.pre.text, BE.pre.name); renderUploads();
   }
@@ -3226,11 +3238,11 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const E = R.slice(1).filter(r => /^\d+$/.test((r[0] || '').trim())), ids = E.map(r => r[0].trim()), dup = [...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))];
     const pc = (() => { for (const r of R) { const i = r.indexOf('Name + ID'); if (i >= 0) return [R.indexOf(r), i]; } return null; })();
     const fileIds = pc ? R.slice(pc[0] + 1).map(r => (r[pc[1] + 2] || '').trim()).filter(x => /^\d+$/.test(x)) : [], have = new Set(Object.keys(canNames())), hit = fileIds.filter(x => have.has(x)).length;
-    const kd = String(D.slate.kind || ''), same = fmt && (kd === fmt || (fmt === 'tiers' && kd.includes('tiers')) || (fmt === 'classic' && kd === 'nfl_classic'));
+    const kd = slateKind(), same = fmt && (kd === fmt || (fmt === 'tiers' && kd.includes('tiers')) || (fmt === 'classic' && kd === 'nfl_classic'));
     if (!fmt) bad.push('the column headers are not a DraftKings format FORGE fills');
     else if (!same) bad.push(`this is a ${FMT_LABEL(fmt)} file, but the slate on this page is ${FMT_LABEL(kd)}: choose the matching slate first`);
     if (!fileIds.length) bad.push('the file has no player list (Name + ID): it is not a DraftKings entries export');
-    else if (hit / fileIds.length < 0.9) bad.push(`only ${hit} of ${fileIds.length} players in the file are on slate ${D.slate.id}: wrong slate`);
+    else if (hit / fileIds.length < 0.9 && hit / Math.max(1, have.size) < 0.9) bad.push(`only ${hit} of ${fileIds.length} players in the file are on slate ${D.slate.id}: wrong slate`);
     if (dup.length) bad.push('duplicate Entry IDs: ' + dup.slice(0, 5).join(', '));
     if (!E.length) bad.push('no entries in the file');
     const byC = {}; E.forEach(r => { const k = r[2] + '|' + r[1]; (byC[k] = byC[k] || { name: r[1], id: r[2], fee: r[3], n: 0, filled: 0 }).n++; if (r.slice(4, 4 + slots.length).some(x => (x || '').trim())) byC[k].filled++; });
