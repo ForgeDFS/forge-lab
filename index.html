@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="681183e2613a"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="777cee721cd3"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -1491,6 +1491,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   async function loadOverlays() {
     let O; try { O = await getJSON('overlays'); } catch (e) { return; }
     const el = $('#ovl'), ago = Math.round((Date.now() - new Date(O.checked_utc).getTime()) / 60e3), ALL = (O.overlays || []).map(o => ({ ...o, mins: Math.round((new Date(o.locks_utc).getTime() - Date.now()) / 60e3) })).filter(o => o.mins > 0);
+    if (O.off) { const b = $('#ovlBadge'); if (b) b.hidden = true; el.classList.remove('hot'); el.innerHTML = '<p class="note">Overlay alerts are off: FORGE no longer reads DraftKings\' lobby.</p>'; return; }
     const isMad = o => o.madden || /madden/i.test(o.name), L = ALL.filter(o => !isMad(o)), M = ALL.filter(isMad);   // Madden Stream = DK contests on simulated video-game NFL games (FORGE has no projections for them)
     const setB = n => ['#ovlBadge'].forEach(s => { const b = $(s); if (b) { b.hidden = !n; b.textContent = n; } });
     if (ago > 240 && !ALL.length) { setB(0); el.classList.remove('hot'); el.innerHTML = '<p class="note">No overlay check in the last 4 hours. Checks run every 10 minutes in the hours before NFL locks.</p>'; return; }
@@ -3190,7 +3191,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   // (2026-12-16) every failure says what happened and what to press next; the server's own words stay under "Details"
   const isDkBlock = r => /DraftKings status source|status check:/.test(r || '');
   function plain(r) { r = String(r || ''); let m;
-    if (isDkBlock(r)) return ['FORGE can\'t reach DraftKings to confirm who is playing', ACCT.me && ACCT.me.role === 'admin' ? 'Give FORGE the DraftKings player file below, then press FORGE LINEUPS again. It takes about a minute.' : 'The FORGE administrator has to refresh the DraftKings file. Nothing is wrong with your account or your lineup count.'];
+    if (isDkBlock(r)) return ['FORGE needs a fresh DraftKings player file', ACCT.me && ACCT.me.role === 'admin' ? 'Give FORGE the DraftKings player file below, then press FORGE LINEUPS again. It takes about a minute.' : 'The FORGE administrator has to refresh the DraftKings file. Nothing is wrong with your account or your lineup count.'];
     if ((m = r.match(/set Lineups to (\d+)/))) return ['Your file has more entries than lineups', `It needs ${m[1]} lineups. Build ${m[1]}, then fill it again (your upload is kept).`];
     if (/rules out \[|status (OUT|O|IR|D)\b|now OUT|OUT --|withdrawn/.test(r)) return ['A player in these lineups was ruled out', 'Press FORGE LINEUPS for a new set without him, then fill your file again (your upload is kept).'];
     if (/locked|started|too close to lock|tipped/.test(r)) return ['This slate has locked', 'Choose a later slate.'];
@@ -3220,7 +3221,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   function renderDkBanner() { const el = $('#dkBanner'); if (!el || !D) return; const sp = String(D.slate.id || '').startsWith('NBA') ? 'NBA' : 'NFL', h = HEALTH && HEALTH[sp];
     if (!h || h.ok !== false) { el.innerHTML = ''; el.dataset.on = ''; return; }
     if (el.dataset.on === sp + (ACCT.me ? ACCT.me.role : '')) return; el.dataset.on = sp + (ACCT.me ? ACCT.me.role : '');   // never redraw under a file being sent
-    el.innerHTML = `<div class="bemsg warn"><b>DraftKings is blocking FORGE's automatic player check</b> (since ${etTime(h.failing_since_utc)}). ${h.fallback ? 'Builds use the last DraftKings file plus fresh league injury reports. Check for late scratches before you enter.' : 'Builds need a fresh DraftKings file until it clears.'}${dkFileHtml()}</div>`; wireFail(); }
+    el.innerHTML = `<div class="bemsg warn">${h.off ? '<b>FORGE no longer downloads from DraftKings by itself.</b> An administrator gives it each slate\'s player file.' : `<b>DraftKings is blocking FORGE's automatic player check</b> (since ${etTime(h.failing_since_utc)}).`} ${h.fallback ? 'Builds use the last DraftKings file plus fresh league injury reports. Check for late scratches before you enter.' : 'Builds need a fresh DraftKings file.'}${dkFileHtml()}</div>`; wireFail(); }
   async function liveStatus(rid) {   // (2026-12-10 on-demand) the worker's progress: forge-lab branch reqstatus, req/<id>.json (state + times only)
     try { const cfg = await inboxCfg(), H = { Accept: 'application/vnd.github.raw' }; if (cfg && cfg.token) H.Authorization = 'Bearer ' + cfg.token;
       const r = await fetch('https://api.github.com/repos/ForgeDFS/forge-lab/contents/req/' + rid + '.json?ref=reqstatus', { headers: H, cache: 'no-store' }); return r.ok ? await r.json() : null; } catch (e) { return null; } }
@@ -3338,7 +3339,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     for (const k of K) { const r = R[k], v = (r.revisions || []).slice(-1)[0] || {}, cur = r.state === 'ready' && v.ok;
       let why = null; if (cur) why = !v.csv ? 'the filled file is missing in the published data' : (await sha256hex(v.csv)) !== v.output_sha256 ? 'the file received does not match the server checksum' : (v.reconciliation && !v.reconciliation.ok) ? 'it does not reconcile with your upload' : v.matches_build !== true ? 'it is not the FORGE LINEUPS build named' : null;
       const rw = r.recheck_warning, body = cur && !why ? `<div class="bemsg ok"><b>✓ ${v.entries} entries filled</b> · ${etTime(v.finished_utc)}<br><button class="btn primary" data-dl="${esc(k)}">Download for DraftKings</button>
-          <br><span class="note">Player statuses last confirmed ${etTime(v.rechecked_utc || v.status_checked_utc)}.${rw ? ` <b>FORGE could not check again at ${etTime(rw.utc)} because DraftKings is blocking it: look for late scratches before you enter.</b>` : ''}</span></div>`
+          <br><span class="note">Player statuses last confirmed ${etTime(v.rechecked_utc || v.status_checked_utc)}.${rw ? ` <b>FORGE could not check again at ${etTime(rw.utc)} because it had no fresh DraftKings file: look for late scratches before you enter.</b>` : ''}</span></div>`
         : ['received', 'checking', 'filling'].includes(r.state) ? `<div class="bemsg"><b>Filling your file…</b></div>` : (() => { const [h, t] = why ? ['This file can\'t be offered', 'Press FORGE LINEUPS, then fill your file again (your upload is kept).'] : plain(r.reason || v.why); return `<div class="bemsg bad"><b>${esc(h)}.</b> ${esc(t)}</div><details><summary>Details</summary><p class="note">${esc(why || r.reason || v.why || '')}</p></details>`; })();
       const row = `<div class="fillrow"><span class="note">${esc(r.original_filename || 'entries file')} · sent ${etTime(r.received_utc || r.seen_utc)}</span>${body}</div>`; if (k === K[0]) html += row; else older += row; }
     if (older) html += `<details><summary>Earlier files for this slate (${K.length - 1})</summary>${older}</details>`;
@@ -3390,7 +3391,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     for (const c of L) { const st = todoStatus(c, LG); n[st in n ? st : 'pending']++; } return n; }
   async function renderTodo() {
     const el = $('#stTodo'); if (!el || !OPW || !ENC) return;
-    try { const r = await fetch('data/standings_todo.owner.enc.json', { cache: 'no-cache' }); if (!r.ok) return; const T = await odec(await r.json()); const L = T.contests || [];
+    try { const r = await fetch('data/standings_todo.owner.enc.json', { cache: 'no-cache' }); if (!r.ok) return; const T = await odec(await r.json()); const L = T.contests = T.manual || T.contests || [];   // (2026-12-16) 'manual': downloads are by hand
       let LG = null; try { const q = await fetch('data/standings_ledger.owner.enc.json', { cache: 'no-cache' }); if (q.ok) LG = await odec(await q.json()); } catch (e) { }
       if (!L.length) { el.innerHTML = '<p class="note">No standings waiting: FORGE has every contest it wants from the last 10 days.</p>'; return; }
       const dd = s => new Date(s).toLocaleDateString([], { weekday: 'short', month: 'numeric', day: 'numeric' }), R = T.received || [];
@@ -3399,8 +3400,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       const N = todoCounts(L, LG), YC = yourContests(T, LG), mine = L.filter(c => c.ours), rest = L.filter(c => !c.ours), bySport = {}; rest.forEach(c => (bySport[c.sport] = bySport[c.sport] || []).push(c));
       const row = (c, st) => { const s2 = st === 'done' ? (c.status || 'graded') : todoStatus(c, LG), warn = c.ours && c.deadline && (new Date(c.deadline) - Date.now()) < 3 * 864e5 && !['archived', 'graded', 'in_inbox'].includes(s2);
         return `<li class="todo-${st}" data-cid="${c.cid}"><span class="tdot">${['archived', 'graded'].includes(s2) ? '✓' : s2 === 'in_inbox' ? '↑' : (warn || s2 === 'ingest_failed') ? '!' : '○'}</span><span class="tname">${st === 'done' || !c.url ? esc(c.name) : `<a href="${c.url}" target="_blank" rel="noopener">${esc(c.name)}</a>`}</span><small class="dim">${fmt(c)}${c.deadline ? ' · gone ~' + dd(c.deadline) : ''} · <b>${LBL[s2] || s2}</b>${warn ? ' · <b class="err">expires soon</b>' : ''}</small></li>`; };
-      const ex = EXT ? (EXT.ready ? (EXT.last && EXT.last.res && EXT.last.res.auth ? '<b class="err">Capture extension: sign in at draftkings.com in Chrome; it resumes on its own.</b>' : `Capture extension active${EXT.last && EXT.last.at ? ', last run ' + new Date(EXT.last.at).toLocaleString() : ''}.`) : 'Capture extension installed: open it once and enter the owner password.')
-        : 'Automatic capture: install the FORGE Standings Capture extension in Chrome. Without it, open each contest link below while signed in to DraftKings and send the file here.';
+      const ex = 'Automatic downloads are off. Open a contest below while signed in to DraftKings, then send the file here.' + (EXT ? ' <b>The old FORGE Standings Capture extension is still in this Chrome. It has nothing to download now; you can remove it.</b>' : '');
       el.innerHTML = `<div class="todo-sum"><span><b>${N.expected}</b> expected</span><span><b>${N.in_inbox}</b> received</span><span class="todo-done"><b>${N.archived + N.graded}</b> archived (<b>${N.graded}</b> graded)</span><span class="todo-need"><b>${N.ingest_failed}</b> failed</span><span><b>${N.expired}</b> expired</span><span><b>${N.pending}</b> not captured</span><small class="dim">list from ${esc(T.built_utc)}${LG ? ' · confirmed by FORGE ' + esc(LG.built_utc) : ' · no confirmation from FORGE yet'}</small></div>` +
         `<p class="note">${ex}</p>` +
         `<h4 class="subh">Your contests</h4><p class="note">${YC.n.graded} graded · ${YC.n.archived} archived · ${YC.n.in_inbox} received · ${YC.n.pending + YC.n.ingest_failed + YC.n.expired} not archived (FORGE's results file)</p>` +
