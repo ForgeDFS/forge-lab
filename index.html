@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="777cee721cd3"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="fb97622de90d"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -1097,7 +1097,9 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   const money = v => '$' + Number(v).toLocaleString('en-US');
   let D = null, sortKey = 'proj', sortDir = -1, builder = { proj: {}, lock: new Set(), out: new Set(), cpt: new Set(), struct: 'any', result: [], recipe: 'gpp', method: 'mix4' };
   const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-  // (2026-12-10 D2) the friends' password lives for this tab only (sessionStorage), never in localStorage; an old copy is moved and deleted.
+  // (2026-12-16, FORGE: "do not make them sign in every time they close FORGE") sign-ins last until Sign out, like any phone app. What is kept is
+  // NOT a password: the browser holds non-extractable WebCrypto keys in IndexedDB (forge-acct: site, session, owner). Old plaintext copies are
+  // moved into a key and deleted. sessionStorage is only the fallback when IndexedDB is unavailable (some private windows).
   const SS = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
   try { const old = localStorage.getItem('forge_pw'); if (old && !sessionStorage.getItem('forge_pw')) sessionStorage.setItem('forge_pw', old); localStorage.removeItem('forge_pw'); } catch (e) {}
 
@@ -1125,17 +1127,16 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   // Data: public site = AES-GCM files encrypted with a key derived from the friends' password (PBKDF2-SHA256, one salt per publish);
   // claude.ai artifact copy = plain files. data/index(.enc).json lists the slates; data/<id>(.enc).json holds one slate.
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  const keys = {}; let PW = null, ENC = false, IDX = [], CUR = null;
+  const keys = {}; let PWK = null, ENC = false, IDX = [], CUR = null;
   async function keyFor(enc) {
-    if (!keys[enc.salt]) { const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(PW), 'PBKDF2', false, ['deriveKey']);
-      keys[enc.salt] = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); }
+    if (!keys[enc.salt]) { if (!PWK) throw new Error('site password not entered yet');
+      keys[enc.salt] = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256' }, PWK, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); }
     return keys[enc.salt];
   }
   async function dec(enc) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, await keyFor(enc), b64(enc.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
   // owner sign-in (2026-10-15): FORGE's lineup sets are published only in data/<id>.owner.enc.json, encrypted with the owner password
-  // (2026-12-10 D2) owner sign-in is memory-only: OPW holds a NON-EXTRACTABLE WebCrypto PBKDF2 key made from the password (never the password
-  // itself), okeys the non-extractable AES keys derived from it per file salt. Nothing about the owner password is written to localStorage,
-  // sessionStorage, cookies or IndexedDB; sign-out, a reload or closing the tab ends the sign-in. An old plaintext copy is deleted on load.
+  // OPW is a NON-EXTRACTABLE WebCrypto PBKDF2 key made from the owner password (never the password itself), okeys the AES keys derived from it per
+  // file salt. (2026-12-16) The key is kept on this device until "sign out"; the password is never written anywhere. An old plaintext copy is deleted.
   let OPW = null; const okeys = new Map();
   try { localStorage.removeItem('forge_owner'); } catch (e) {}
   const ownerBase = pw => crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
@@ -1143,6 +1144,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     if (!k) { k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256' }, b, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); if (!base) okeys.set(id, k); }
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, k, b64(enc.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
   function ownerOut() { OPW = null; okeys.clear(); }
+  function ownerIn(base) { ownerOut(); OPW = base; keepKey('owner', base); }
   async function ownerTry(pw) { const r = await fetch('data/owner.enc.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('no owner file'); const base = await ownerBase(pw); return { base, o: await odec(await r.json(), base) }; }   // (D2) -> {base: non-extractable key, o: {pw: friends' password}}   // -> {pw: friends' password}
   async function ownerBuilds(id) { if (!OPW || !ENC) return null; try { const r = await fetch('data/' + id + '.owner.enc.json', { cache: 'no-cache' }); if (!r.ok) return null; return (await odec(await r.json())).builds || null; } catch (e) { return null; } }
   // (2026-11-04, FORGE: "how do I know the last update is done so I don't capture the wrong one?") under the slate line: the final pre-tip update for the
@@ -1510,18 +1512,32 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   }
   function gate(enc) {
     const g = $('#gate'), f = $('#gateForm'), i = $('#gatePw'), m = $('#gateMsg');
-    const tryPw = (pw, silent) => { PW = pw; for (const k in keys) delete keys[k];
-      return dec(enc).then(() => { SS.set('forge_pw', pw); g.hidden = true; $('#dlMine').hidden = false; return start().catch(fail); })
-        .catch(() => (silent ? Promise.reject() : ownerTry(pw).then(({ base, o }) => { ownerOut(); OPW = base; return tryPw(o.pw, false); }))
-        .catch(() => { g.hidden = false; if (!silent) { m.textContent = 'That password is not right.'; i.select(); } })); };
-    const saved = SS.get('forge_pw'); if (saved) tryPw(saved, true); else { g.hidden = false; setTimeout(() => i.focus(), 50); }
-    f.addEventListener('submit', ev => { ev.preventDefault(); m.textContent = 'Building…'; tryPw(i.value.trim(), false); });
+    const open_ = base => { PWK = base; for (const k in keys) delete keys[k]; return dec(enc); };   // throws when the key does not fit (wrong or changed password)
+    const enter = () => { g.hidden = true; $('#dlMine').hidden = false; acctStillOn(); return start().catch(fail); };
+    const ask = msg => { g.hidden = false; m.textContent = msg || ''; setTimeout(() => i.focus(), 50); };
+    const typed = async pw => {
+      try { let base = await ownerBase(pw);
+        try { await open_(base); } catch (e) { const t = await ownerTry(pw); base = await ownerBase(t.o.pw); await open_(base); ownerIn(t.base); }   // the owner password opens the site too
+        if (!await keepKey('site', base)) SS.set('forge_pw', pw); askPersist();
+      } catch (e) { PWK = null; g.hidden = false; m.textContent = 'That password is not right.'; i.select(); return; }
+      m.textContent = ''; return enter(); };
+    const restoreOwner = async () => { const base = await keptKey('owner'); if (!base || OPW) return;
+      let o; try { const r = await fetch('data/owner.enc.json', { cache: 'no-cache' }); if (!r.ok) return; o = await r.json(); } catch (e) { return; }   // offline: keep it for next time
+      try { await odec(o, base); OPW = base; okeys.clear(); } catch (e) { dropKey('owner'); } };   // the owner password was changed
+    (async () => {
+      let base = await keptKey('site'), old = SS.get('forge_pw'), had = !!base;
+      if (!base && old) { base = await ownerBase(old); had = true; }
+      if (!base) return ask();
+      try { await open_(base); } catch (e) { PWK = null; dropKey('site'); try { sessionStorage.removeItem('forge_pw'); } catch (x) {} return ask(had ? 'The FORGE password has changed. Enter the new one.' : ''); }
+      if (old && await keepKey('site', base)) { try { sessionStorage.removeItem('forge_pw'); } catch (x) {} }
+      await restoreOwner(); return enter(); })();
+    f.addEventListener('submit', ev => { ev.preventDefault(); m.textContent = 'Opening…'; typed(i.value.trim()); });
   }
-  function renderOwnerLink() { const b = $('#ownerLink'); if (b) b.textContent = OPW ? 'Owner: signed in · sign out' : 'Owner sign-in'; b.title = OPW ? 'Owner sign-in lasts until you sign out, reload or close this page: the password is kept in this page\'s memory only.' : ''; }
+  function renderOwnerLink() { const b = $('#ownerLink'); if (b) b.textContent = OPW ? 'Owner: signed in · sign out' : 'Owner sign-in'; b.title = OPW ? 'You stay signed in as owner on this device until you sign out here.' : ''; }
   $('#ownerLink').addEventListener('click', async () => {
-    if (OPW) { ownerOut(); if (CUR) loadSlate(CUR); return; }
+    if (OPW) { ownerOut(); dropKey('owner'); if (CUR) loadSlate(CUR); else renderOwnerLink(); return; }
     const pw = (prompt('Owner password') || '').trim(); if (!pw) return;
-    try { const { base } = await ownerTry(pw); ownerOut(); OPW = base; if (CUR) loadSlate(CUR); } catch (e) { alert('That owner password is not right.'); }
+    try { const { base } = await ownerTry(pw); ownerIn(base); askPersist(); if (CUR) loadSlate(CUR); } catch (e) { alert('That owner password is not right.'); }
   });
   $('#startX').addEventListener('click', () => { $('#startCard').hidden = true; LS.set('forge_start_seen', '1'); });
   fetch('data/index.enc.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('plain'); return r.json(); }).then(enc => { ENC = true; gate(enc); })
@@ -3034,10 +3050,20 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     return { ecdh: await crypto.subtle.importKey('jwk', P.ecdh, ECDH_, false, ['deriveBits']), ecdsa: await crypto.subtle.importKey('jwk', P.ecdsa, ECDSA_, false, ['sign']), _p: P }; }
   const IDB = (mode, fn) => new Promise((ok, no) => { const o = indexedDB.open('forge-acct', 1); o.onupgradeneeded = () => o.result.createObjectStore('s'); o.onerror = () => no(o.error);
     o.onsuccess = () => { const t = o.result.transaction('s', mode), st = t.objectStore('s'), r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }; });
-  async function acctKeep() { try { sessionStorage.setItem('forge_acct', '1'); await IDB('readwrite', s => s.put({ me: ACCT.me, ecdh: ACCT.keys.ecdh, ecdsa: ACCT.keys.ecdsa }, 'session')); } catch (e) { } }
-  async function acctForget() { try { sessionStorage.removeItem('forge_acct'); await IDB('readwrite', s => s.delete('session')); } catch (e) { } }
-  async function acctRestore() { try { if (!sessionStorage.getItem('forge_acct')) { await acctForget(); return false; } const x = await IDB('readonly', s => s.get('session'));
-      if (!x || !x.me) return false; ACCT.me = x.me; ACCT.keys = { ecdh: x.ecdh, ecdsa: x.ecdsa }; document.body.classList.add('member'); return true; } catch (e) { return false; } }
+  // (2026-12-16) keys kept on this device until Sign out; each returns quietly when the browser has no IndexedDB
+  async function keepKey(id, base) { try { await IDB('readwrite', s => s.put({ base }, id)); return true; } catch (e) { return false; } }
+  async function keptKey(id) { try { const x = await IDB('readonly', s => s.get(id)); return (x && x.base) || null; } catch (e) { return null; } }
+  async function dropKey(id) { try { await IDB('readwrite', s => s.delete(id)); } catch (e) { } }
+  function askPersist() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { } }   // ask the phone not to clear it when space is low
+  async function acctKeep() { try { await IDB('readwrite', s => s.put({ me: ACCT.me, ecdh: ACCT.keys.ecdh, ecdsa: ACCT.keys.ecdsa, keep: 1 }, 'session')); askPersist(); } catch (e) { } }
+  async function acctForget() { try { sessionStorage.removeItem('forge_acct'); } catch (e) { } await dropKey('session'); }
+  async function acctRestore() { try { const x = await IDB('readonly', s => s.get('session')); let tab = null; try { tab = sessionStorage.getItem('forge_acct'); } catch (e) { }
+      if (!x || !x.me) return false; if (!x.keep && !tab) { await acctForget(); return false; }   // left by the old version, where closing FORGE meant signed out
+      ACCT.me = x.me; ACCT.keys = { ecdh: x.ecdh, ecdsa: x.ecdsa }; document.body.classList.add('member'); if (!x.keep) await acctKeep(); return true; } catch (e) { return false; } }
+  async function acctStillOn() {   // (2026-12-16) a kept sign-in is checked each time FORGE opens: a deactivated account is signed out here
+    await ACCT.ready; if (!ACCT.me) return; const uid = ACCT.me.uid;
+    try { const r = await fetch('data/accounts/' + uid + '.enc.json', { cache: 'no-cache' }); if (!r.ok) return; const a = await dec(await r.json());
+      if (a.active === false && ACCT.me && ACCT.me.uid === uid) { await acctOut(); renderAcct(); const m = $('#acctMsg'); if (m) { m.className = 'status err'; m.textContent = 'This account is deactivated. Ask the FORGE administrator.'; } } } catch (e) { } }
   async function acctServer() { if (ACCT.server) return ACCT.server; const r = await fetch('data/accounts/server.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('FORGE accounts are not switched on yet (no server key published)'); return (ACCT.server = await r.json()); }
   async function fileReq(rid, env) {   // the site's Issues-only key (data/inbox.enc.json, opened with the site password); issue text is ciphertext
     const cfg = await inboxCfg(); if (!cfg || !cfg.token) throw new Error('the site request key is not available'); const s = btoa(JSON.stringify(env)), P = [];
@@ -3086,7 +3112,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     if (el.dataset.mode === mode && !ACCT.me) return; el.dataset.mode = mode;   // sign-in / create-account form under the person: refreshes kept closing it and clearing typing
     if (ACCT.me) { el.innerHTML = `<p class="note">Signed in to FORGE as <b>${esc(ACCT.me.username)}</b>${ACCT.me.role === 'admin' ? ' (administrator)' : ''} · <button type="button" class="linkbtn" id="acctOut">Sign out</button> · <button type="button" class="linkbtn" id="acctPw">Change password</button></p>`;
       $('#acctOut').onclick = acctOut; $('#acctPw').onclick = acctChangePw; renderAdmin(); return; }
-    el.innerHTML = `<p class="note"><b>Sign in to FORGE</b> with your own account to build and fill production lineups.${OPW ? ' (You are signed in as owner: the owner path works too.)' : ''}</p>
+    el.innerHTML = `<p class="note"><b>Sign in to FORGE</b> with your own account to build and fill production lineups. You stay signed in on this device until you press Sign out.${OPW ? ' (You are signed in as owner: the owner path works too.)' : ''}</p>
       <form id="acctIn" class="actions"><input id="acctU" autocomplete="username" placeholder="username" style="width:10em"><input id="acctP" type="password" autocomplete="current-password" placeholder="password" style="width:10em"><button class="btn primary">Sign in</button><span id="acctMsg" class="status"></span></form>
       <p><button type="button" class="btn" id="acctNewBtn">Have an invite code? Create your account</button></p><div id="acctNewBox" hidden><form id="acctNew" class="actions"><input id="acctC" placeholder="invite code" style="width:11em"><input id="acctNU" autocomplete="username" placeholder="choose a username" style="width:10em"><input id="acctNP" type="password" autocomplete="new-password" placeholder="password (10+ characters)" style="width:12em"><input id="acctNP2" type="password" autocomplete="new-password" placeholder="password again" style="width:10em"><button class="btn">Create account</button><span id="acctNMsg" class="status"></span></form>
       <p class="note">Your password never leaves this device: it unlocks your own keys here. Nobody, including the FORGE administrator, can see your password, your entries or your filled files. The experimental browser optimizer is in <button type="button" class="btn small" data-go="builder">Lab</button>.</p></div>`;
@@ -3117,7 +3143,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
         m.className = 'status ok'; m.innerHTML = `Invite code <b><code>${esc(code)}</code></b>: give it to the person. It works once, for 72 h, after FORGE's relay processes it (up to ~15 min). It is shown only now.`; }
       catch (e) { m.className = 'status err'; m.textContent = e.message; } };
     $$('[data-act]', el).forEach(b => b.onclick = async () => { try { await acctSend('deactivate', { uid: b.dataset.act, active: b.dataset.on === '1' }); b.disabled = true; b.textContent = 'sent'; } catch (e) { alert(e.message); } }); }
-  acctRestore().then(ok => { if (ok) { renderAcct(); acctLoad(true).then(() => { if (CUR) loadSlate(CUR); }); } });
+  ACCT.ready = acctRestore(); ACCT.ready.then(ok => { if (ok) { renderAcct(); acctLoad(true).then(() => { if (CUR) loadSlate(CUR); }); } });
   // (2026-11-25, one source of truth) entries upload -> inbox/dkentries (fill.yml fills with the production build) -> data/fills.owner.enc.json
   // ---------------------------------------------------------------- (2026-12-10) Build & Enter: ONE production action
   // FORGE LINEUPS = FORGE's canonical production build, made on the server by tools/canonical_build.py (the exact production fill path,
