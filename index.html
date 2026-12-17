@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="a4a699f85045"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="3db22cb5aaed"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -2154,7 +2154,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     }));
   }
   $('#resetProj').addEventListener('click', () => { D.players.forEach(p => builder.proj[p.name] = baseProj(p)); builder.lock.clear(); builder.out.clear(); builder.cpt.clear(); renderBuilderTable(); applyRecipe(builder.recipe, true); });
-  const METHOD_NOTE = { mix4: "FORGE Pick (CHALK10 since 11/19: MIX4's lineups re-ordered toward the more-owned ones; backtest +30.2% vs +25.4%) -- based on MIX4 (since 10/29): 4 groups of 5 -- the simulator's top 5 picks, the 3-different list's #1-5 and #11-15, and the 1-different list's #1-5. 20 different lineups; a 5-entry contest gets the 3-different #1-5; single entry gets the stack method's #1. A few seconds.",
+  const METHOD_NOTE = { mix4: "Earlier FORGE rule (CHALK10, the default until 12/17; the default is now SPREAD2 on Build & Enter): MIX4's lineups re-ordered toward the more-owned ones; backtest +30.2% vs +25.4%) -- based on MIX4 (since 10/29): 4 groups of 5 -- the simulator's top 5 picks, the 3-different list's #1-5 and #11-15, and the 1-different list's #1-5. 20 different lineups; a 5-entry contest gets the 3-different #1-5; single entry gets the stack method's #1. A few seconds.",
     plain: "2nd best tested method so far: FORGE's highest-projected lineups, any team split, each at least 3 players different from every other; no captain or exposure limits. 20 different lineups. Instant.",
     p51: 'Highest-projected 5-1 stacks under your rules. Instant.', hyb: "3rd: FORGE Pick before 10/29: half top-projected 5-1 stacks, half the best payers in simulated contests, with FORGE's per-player cap (Auto below). A few seconds.",
     ev: "Every lineup is played in 2,000 simulated games against a simulated field; the best average payouts win (FORGE's Showdown rules on). Takes a few seconds.", hyb0: 'FORGE Pick without the two fixes: captain can be anyone and cheap fillers are not marked down (unless you edited them).' };
@@ -3198,7 +3198,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       <div class="begorow"><label for="beN">How many lineups? <small>1 to 150</small></label><input id="beN" type="number" inputmode="numeric" min="1" max="150" value="${nDef}">
       <span class="bequick">${[1, 5, 20, 40, 150].map(x => `<button type="button" class="btn small" data-n="${x}">${x}</button>`).join('')}</span>
       <button type="button" class="btn primary" id="beGo"${locked ? ' disabled' : ''}>FORGE LINEUPS</button></div>
-      <p class="note">${locked ? 'This slate has locked. Choose another slate above.' : `Every lineup is different, and #1 is always FORGE's best. ${kind === 'showdown' ? 'NFL Showdown takes about 8 minutes.' : 'Usually 1 to 3 minutes.'}`}</p><div id="beOut" aria-live="polite">${msg || ''}</div>`;
+      <p class="note">${locked ? 'This slate has locked. Choose another slate above.' : `Every lineup is different, and #1 is always FORGE's best. Usually 1 to 3 minutes.`}</p><div id="beOut" aria-live="polite">${msg || ''}</div>`;
     $$('.bequick [data-n]', box).forEach(b => b.onclick = () => { $('#beN').value = b.dataset.n; });
     renderDkBanner();
     $('#beGo').onclick = forgeLineups;
