@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="2507fee7e261"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="9de4d91a7189"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -1265,9 +1265,16 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   async function loadSlate(id) {
     CUR = id; renderPicker(); $('#statusText').textContent = 'Loading';
     try { const d = await getJSON(id); HUBD = d; const ob = await ownerBuilds(id); if (ob) { d.builds = ob; d.owner = true; } else d.builds = d.builds || {};
-      document.body.classList.toggle('owner', !!ob); init(d, IDX.find(x => x.id === id)); loadCanonical(id).catch(e => console.error(e)); LS.set('forge_slate', id); renderOwnerLink(); document.body.dataset.slate = id;
+      document.body.classList.toggle('owner', !!ob); init(d, IDX.find(x => x.id === id)); loadCanonical(id).catch(e => console.error(e)); LS.set('forge_slate', id); renderOwnerLink(); document.body.dataset.slate = id; oldNote();
       try { renderBrief(); renderPropCards(); simsReady(); renderMorning(); } catch (e) { console.error(e); } } catch (e) { fail(e); }
   }
+  // (2026-12-17, FORGE: last night's game still showing) an open page picks up new slates by itself, and a finished game says so
+  let NEWSLATE = null;
+  async function refreshIdx() { let n; try { n = (await getJSON('index')).slates || []; } catch (e) { return; } if (!n.length) return;
+    const add = n.some(x => !IDX.some(y => y.id === x.id)), cur = IDX.find(x => x.id === CUR); IDX = n; if (NEWSLATE && n.some(x => x.id === NEWSLATE)) { const g = NEWSLATE; NEWSLATE = null; if (!MS_SPORTS.includes(SPORT)) { SPORT = sportOf(n.find(x => x.id === g)); LS.set('forge_sport', SPORT); renderSports(); await loadSlate(g); } return; }
+    if (add && !MS_SPORTS.includes(SPORT)) { const d = defaultSlate(); if (cur && !active(cur) && d && d.id !== CUR && sportOf(d) === SPORT && active(d)) await loadSlate(d.id); else renderPicker(); } }
+  setInterval(() => { if (IDX.length && !document.hidden) refreshIdx(); }, 60e3);
+  function oldNote() { const x = IDX.find(y => y.id === CUR), el = $('#kick'); if (!x || !el) return; const old = !active(x); let n = $('#oldNote'); if (!old) { if (n) n.remove(); return; } if (!n) { n = document.createElement('div'); n.id = 'oldNote'; n.className = 'bemsg warn'; el.before(n); } n.innerHTML = '<b>This game is over.</b> The next slate shows up here by itself once FORGE has its DraftKings file.'; }
   async function start() {
     IDX = (await getJSON('index')).slates || []; if (!IDX.length) throw new Error('no slates published');
     const want = LS.get('forge_slate'), w = IDX.find(x => x.id === want), dflt = defaultSlate();
@@ -3289,7 +3296,8 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       for (;;) { await new Promise(z => setTimeout(z, 8000)); if (BE.dkWait !== rid) return; const d = await acctLoad(true), r = ((d && d.dkfiles) || {})[rid], q = ((d && d.requests) || {})[rid];
         if (q && q.state === 'refused') return say(q.reason, 'err');
         if (r && r.state === 'refused') return say(r.message, 'err');
-        if (r && r.state === 'ready') { say('✓ ' + r.message + (r.slate && D && r.slate !== D.slate.id ? '. Reload to see it in the slate list.' : '. Press FORGE LINEUPS.'), 'ok'); loadHealth(); return; }
+        if (r && r.state === 'ready') { if (!r.slate || (D && r.slate === D.slate.id)) { say('✓ ' + r.message + '. Press FORGE LINEUPS.', 'ok'); loadHealth(); return; }
+          say('✓ ' + r.message + '. FORGE is getting the slate ready; this page opens it by itself, usually within 10 minutes.', 'ok'); NEWSLATE = r.slate; refreshIdx(); return; }
         say(`FORGE is checking it… ${Math.round((Date.now() - t0) / 1000)} s`); if (Date.now() - t0 > 9e5) return say('Still waiting. FORGE keeps it in line; check back in a few minutes.', 'err'); }
     } catch (e) { say('Not sent: ' + e.message, 'err'); } }
   async function loadHealth() { try { const r = await fetch('data/health.enc.json', { cache: 'no-cache' }); HEALTH = r.ok ? await dec(await r.json()) : null; } catch (e) { HEALTH = null; } renderDkBanner(); }
