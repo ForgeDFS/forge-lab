@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="96a1cdaf4fc4"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="dd9b8443db5c"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -3198,13 +3198,18 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       <div class="begorow"><label for="beN">How many lineups? <small>1 to 150</small></label><input id="beN" type="number" inputmode="numeric" min="1" max="150" value="${nDef}">
       <span class="bequick">${[1, 5, 20, 40, 150].map(x => `<button type="button" class="btn small" data-n="${x}">${x}</button>`).join('')}</span>
       <button type="button" class="btn primary" id="beGo"${locked ? ' disabled' : ''}>FORGE LINEUPS</button></div>
-      <p class="note">${locked ? 'This slate has locked. Choose another slate above.' : `Every lineup is different, and #1 is always FORGE's best. Usually 1 to 3 minutes.`}</p><div id="beOut" aria-live="polite">${msg || ''}</div>`;
+      ${kind === 'showdown' && ACCT.me ? `<div class="bestyle" style="margin-top:12px"><p style="margin:0 0 6px;font-weight:600" id="beStyleL">Which lineups?</p><div class="seg" id="beStyle" role="group" aria-labelledby="beStyleL"><button type="button" data-s="">FORGE's lineups</button><button type="button" data-s="own">My own version</button></div><p class="note" id="beStyleN"></p></div>` : ''}
+      <p class="note">${locked ? 'This slate has locked. Choose another slate above.' : `Every lineup is different, and #1 is always FORGE's best. Usually 1 to 3 minutes.`}</p><div id="beAlert" aria-live="polite"></div><div id="beOut" aria-live="polite">${msg || ''}</div>`;
     $$('.bequick [data-n]', box).forEach(b => b.onclick = () => { $('#beN').value = b.dataset.n; });
+    const styleUI = () => { const v = beStyle(); $$('#beStyle button', box).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === v))); const n = $('#beStyleN'); if (n) n.textContent = v ? 'Same method, with each projection nudged a little just for you. Usually about half of 20 lineups differ from the main set. This choice is remembered on this device.' : 'The main set. Everyone who picks this gets the same lineups in the same order.'; };
+    $$('#beStyle button', box).forEach(b => b.onclick = () => { try { localStorage.setItem('forge_be_style', b.dataset.s); } catch (e) {} BE.style = b.dataset.s; styleUI(); }); styleUI();
     renderDkBanner();
     $('#beGo').onclick = forgeLineups;
     if (!BE.req && !BE.build) { try { BE.req = sessionStorage.getItem('forge_be_req_' + D.slate.id); } catch (e) {} }
     if (BE.build) showBuild(); else if (BE.req) { lockGo(true); pollReq(); }
+    lineupAlerts();
   }
+  const beStyle = () => { if (BE.style == null) { try { BE.style = localStorage.getItem('forge_be_style') || ''; } catch (e) { BE.style = ''; } } return BE.style === 'own' && slateKind() === 'showdown' && ACCT.me ? 'own' : ''; };
   async function getOwn(name) { try { const r = await fetch('data/' + name + '.owner.enc.json', { cache: 'no-cache' }); return r.ok ? await odec(await r.json()) : null; } catch (e) { return null; } }
   async function ghCommit(files, message) {   // owner upload key -> one commit on forge-os main; returns the commit sha
     const r = await fetch('data/upload.owner.enc.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('the owner upload key is not set up');
@@ -3224,7 +3229,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     try { localStorage.setItem('forge_be_n', n); } catch (e) {}
     BE.n = n; BE.kind = k; BE.build = null; lockGo(true); const rid = crypto.randomUUID(), t = new Date().toISOString();
     $('#beOut').innerHTML = '<p class="status">Sending…</p>';
-    try { const q = await submitReq('build', { slate: D.slate.id, n, kind: k, force, asked_client_utc: t }, () => [{ path: 'requests/build/' + rid + '.json', text: JSON.stringify({ request_id: rid, slate: D.slate.id, n, kind: k, force, asked_client_utc: t }) + '\n' }], 'FORGE LINEUPS ' + D.slate.id + ' n=' + n + (force ? ' force' : '') + ' ' + rid);
+    try { const q = await submitReq('build', Object.assign({ slate: D.slate.id, n, kind: k, force, asked_client_utc: t }, beStyle() ? { style: 'own' } : {}), () => [{ path: 'requests/build/' + rid + '.json', text: JSON.stringify({ request_id: rid, slate: D.slate.id, n, kind: k, force, asked_client_utc: t }) + '\n' }], 'FORGE LINEUPS ' + D.slate.id + ' n=' + n + (force ? ' force' : '') + ' ' + rid);
       const id_ = q.rid || rid; BE.req = id_; BE.sent = { at: t, commit: q.how }; try { sessionStorage.setItem('forge_be_req_' + D.slate.id, id_); } catch (e) {} pollReq();
     } catch (e) { lockGo(false); $('#beOut').innerHTML = `<div class="bemsg bad"><b>Not sent.</b> ${esc(e.message)}. Check your connection and press the button again.</div>`; }
   }
@@ -3287,11 +3292,27 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     if (!fin) BE.poll = setTimeout(pollReq, 10000); else { BE.req = null; lockGo(false); }
   }
   function lockGo(on) { const b = $('#beGo'); if (b) { b.disabled = !!on; b.textContent = on ? 'Building…' : 'FORGE LINEUPS'; } }
+  // (2026-12-17, FORGE's list #2) news about players in YOUR lineups: ruled out, line taken down, or line moved since the lineups were made. Information only.
+  const ALK = n => String(n).toLowerCase().replace(/[^a-z ]/g, '').replace(/ (jr|sr|ii|iii|iv|v)$/, '').trim(), ALS = { 'Receiving yards': .011, 'Receptions': .16, 'Rushing yards': .012, 'Passing yards': .0062, 'Passing TDs': .33 }; let ALT = null;
+  async function lineupAlerts() {
+    clearTimeout(ALT); const el = $('#beAlert'); if (!el || !D || !D.slate) return; const id = D.slate.id, L = BE.build ? BE.build.L : Object.values((CANON && CANON.lineups) || {}).sort((a, b) => b.length - a.length)[0], made = BE.build ? BE.build.made_utc : (CANON && CANON.made_utc);
+    if (!L || !L.length || !made) { el.innerHTML = ''; return; } ALT = setTimeout(lineupAlerts, 3e5);
+    const sl = (IDX || []).find(x => x.id === id) || {}, lk = sl.kickoff_utc || D.slate.kickoff_utc; if (lk && new Date(lk) <= new Date()) { el.innerHTML = ''; clearTimeout(ALT); return; }
+    try { const S = await getJSON(id), W = slateKind() === 'showdown' ? await getJSON(id + '.watch').catch(() => null) : null; if (!D || D.slate.id !== id || !$('#beAlert')) return;
+      const NM = {}; (S.players || []).forEach(p => ['id', 'cpt_id', 'flex_id'].forEach(f => { const x = String(p[f] || '').match(/(\d{6,})/); if (x) NM[x[1]] = p; })); const n = {}; L.forEach(l => l.forEach(i => { const p = NM[i]; if (p) n[p.name] = (n[p.name] || 0) + 1; }));
+      const of = c => `${c} of ${L.length} lineup${L.length > 1 ? 's' : ''}`, bad = [], warn = [], t0 = new Date(String(made).replace(' UTC', 'Z'));
+      (S.players || []).filter(p => n[p.name]).forEach(p => { const st = p.status_level || ''; if (/^(OUT|IR|INACTIVE|SUSPENDED)$/.test(st) || /^(OUT|O|IR)$/i.test(p.status || '')) bad.push(`<b>${esc(p.name)} is out</b> (in ${of(n[p.name])})`); else if (st === 'DOUBTFUL') warn.push(`<b>${esc(p.name)}</b> is doubtful (in ${of(n[p.name])})`); });
+      const K = {}; Object.keys(n).forEach(x => { K[ALK(x)] = x; }); ((W && W.rows) || []).forEach(r => { const x = K[ALK(r.name)]; if (!x || bad.some(b => b.includes('>' + esc(x) + ' is out<'))) return;
+        if (r.gone) { if (new Date(r.last_seen) >= t0) warn.push(`<b>${esc(x)}</b>: ${esc(r.prop.toLowerCase())} line taken down (in ${of(n[x])})`); return; }
+        const h = (r.hist || []).filter(y => new Date(y[0]) <= t0).pop(); if (!h || r.now == null) return; const mv = (r.now - h[1]) * ALS[r.prop] + (r.over - h[2]); if (Math.abs(mv) >= .10) warn.push(`<b>${esc(x)}</b>: ${esc(r.prop.toLowerCase())} line went ${r.now === h[1] ? `${mv > 0 ? 'up' : 'down'} in price at ${r.now}` : `${h[1]} → ${r.now}`} since you built (in ${of(n[x])})`); });
+      el.innerHTML = (bad.length ? `<div class="bemsg bad" data-alert="out">${bad.join('<br>')}<br>Press FORGE LINEUPS for a new set, then fill your DraftKings file again.</div>` : '') + (warn.length ? `<div class="bemsg warn" data-alert="line"><b>News on your players</b><br>${warn.join('<br>')}<br><span class="note">For your information. A new build uses the newest lines.</span></div>` : '');
+    } catch (e) { /* no news is shown when the files cannot be read; nothing else depends on this */ }
+  }
   function showBuild() {
     const b = BE.build, NM = canNames(), SL = canSlots(), s = b.st || {}, m = s.methodology || {}; if (!b) return;
     const cnt = {}; b.L.forEach(l => l.forEach(id => { const nm = NM[id] || id; cnt[nm] = (cnt[nm] || 0) + 1; })); const top = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 8);
     const ist = s.input_steps || {}, warnS = Object.keys(ist).filter(k => /FAILED/.test(ist[k]) && !/DraftKings/.test(k));
-    $('#beOut').innerHTML = `<div class="bemsg ok"><b>✓ ${b.n} lineup${b.n > 1 ? 's' : ''} ready</b> · built ${etTime(b.made_utc)}</div>
+    $('#beOut').innerHTML = `<div class="bemsg ok"><b>✓ ${b.n} lineup${b.n > 1 ? 's' : ''} ready</b> · ${s.style === 'own' ? 'your own version · ' : ''}built ${etTime(b.made_utc)}</div>
       ${warnS.length ? `<p class="status err">Some updates did not run before this build: ${esc(warnS.join(', '))}. Check late injury news before you enter.</p>` : ''}
       <div class="actions"><button type="button" class="btn primary" id="beNext">Put them in my DraftKings file</button><button type="button" class="btn" id="beHand">Enter by hand, one at a time</button><button type="button" class="btn" id="beCsv">Download lineups (CSV)</button></div>
       ${b.n > 1 ? `<p class="note"><b>Most used:</b> ${top.map(([nm, c]) => `${esc(nm)} ${Math.round(100 * c / b.n)}%`).join(' · ')}</p>` : ''}
@@ -3304,7 +3325,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     $('#beCsv').onclick = () => { const csv = [SL.join(',')].concat(b.L.map(l => l.join(','))).join('\n') + '\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = D.slate.id + '_FORGE_LINEUPS_' + b.record_id.slice(-8) + '.csv'; a.click(); };
     $('#beHand').onclick = () => emGo(0);
     $('#beNext').onclick = () => { const s2 = $('#beStep2'); s2.classList.add('hl'); s2.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => s2.classList.remove('hl'), 2500); };
-    if (BE.pre) precheck(BE.pre.text, BE.pre.name); renderUploads();
+    if (BE.pre) precheck(BE.pre.text, BE.pre.name); renderUploads(); lineupAlerts();
   }
   // ---- step 2: the DraftKings entries file, checked in the browser before anything is sent
   function parseDK(text) {
