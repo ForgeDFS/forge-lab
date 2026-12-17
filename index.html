@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="c29d59c1b158"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="2507fee7e261"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -643,6 +643,7 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
   <section id="msBox" aria-label="More sports"><div id="msPick" class="toolbar"></div><div id="msHead"></div><div id="msBody"><p class="note">Loading…</p></div></section>
   <div class="newver" id="newVer" hidden>A newer version of FORGE is ready. <button type="button" class="btn small primary" id="newVerBtn">Refresh now</button></div>
   <nav id="slatePicker" aria-label="Slates" hidden></nav>
+<details class="card" id="earlyBox" hidden style="margin:10px 0;padding:12px 14px"><summary><b>Coming up: early look</b> <span class="note" id="earlySum"></span></summary><div id="earlyBody"></div></details>
   <section class="plate" aria-label="Slate">
     <div>
       <div class="eyebrow" id="plEye"></div>
@@ -1217,12 +1218,42 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const chip = x => { const sd = isSD(x), nba = sportOf(x) === 'NBA';
       const top = sd ? (x.game || '').replace('@', ' @ ') : String(x.kind).includes('tiers') ? 'Tiers' : (x.slate_name || (nba ? 'Classic' : 'Main slate')), mid = sd ? (nba ? 'Showdown' : (x.label || 'Showdown')) : (x.game || '');
       return `<button type="button" class="slate-chip ${x.status}" data-id="${x.id}" aria-pressed="${x.id === CUR}"><b>${top}</b><span>${mid}</span><small>${kickLocal(x)}${x.status === 'live' ? ' · locked' : x.status === 'complete' ? ' · final' : ''}</small></button>`; };
-    el.hidden = !L.length;
+    el.hidden = !L.length; renderEarly();
     el.innerHTML = (C.length ? `<div class="pickrow"><span class="pklab">Classic</span><div class="pkchips">${C.map(chip).join('')}</div></div>` : '') + (S.length ? `<div class="pickrow"><span class="pklab">Showdown</span><div class="pkchips">${S.map(chip).join('')}</div></div>` : '') + (TI.length ? `<div class="pickrow"><span class="pklab">Tiers</span><div class="pkchips">${TI.map(chip).join('')}</div></div>` : '');
     $$('.slate-chip', el).forEach(b => b.onclick = () => loadSlate(b.dataset.id));
     const on = el.querySelector('[aria-pressed="true"]'); if (on) { const row = on.parentElement, r0 = row.getBoundingClientRect(), r1 = on.getBoundingClientRect(); row.scrollLeft = Math.max(0, row.scrollLeft + (r1.left - r0.left) - (row.clientWidth - on.offsetWidth) / 2); }
   }
   function defaultSlateUnused() {}
+  // (2026-12-17, FORGE's list #4) NFL Showdowns DraftKings has not priced yet: tools/early_slate.py. Guessed salaries, no DraftKings IDs: nothing here can be built or filled.
+  let EARLY = null, EARLYG = null;
+  function renderEarly() {
+    const box = $('#earlyBox'); if (!box) return;
+    if (!EARLY) { EARLY = { slates: [] }; getJSON('early').then(x => { EARLY = x; renderEarly(); }).catch(() => {}); }
+    if (SPORT === 'NBA') return renderEarlyNba(box); if (SPORT !== 'NFL') { box.hidden = true; return; } box.querySelector('summary b').textContent = 'Coming up: early look';
+    const L = (EARLY.slates || []).filter(x => x.sport !== 'NBA' && new Date(x.kickoff_utc) > Date.now() && !IDX.some(y => y.id === x.slate)); box.hidden = !L.length; if (!L.length) return;
+    $('#earlySum').textContent = `${L.length} Showdown${L.length > 1 ? 's' : ''} without DraftKings salaries yet`;
+    const g = L.find(x => x.slate === EARLYG) || L[0], usd = n => '$' + Number(n).toLocaleString('en-US'), fav = g.spread_home == null ? '' : g.spread_home === 0 ? ' · even' : ` · ${esc(g.spread_home > 0 ? g.game.split('@')[1] : g.game.split('@')[0])} by ${Math.abs(g.spread_home)}`;
+    $('#earlyBody').innerHTML = `<div class="actions" role="group" aria-label="Game" style="margin:10px 0">${L.map(x => `<button type="button" class="btn small${x === g ? ' primary' : ''}" data-e="${esc(x.slate)}" aria-pressed="${x === g}">${esc(x.game.replace('@', ' @ '))}</button>`).join('')}</div>
+      <div class="bemsg warn"><b>Salaries here are guesses.</b> DraftKings hasn't posted them. The typical miss is about $400, and some are off by $1,000 or more. You can't enter from here; the slate opens for building once its DraftKings file is in.</div>
+      <p class="note">${kickLocal(g)}${g.total ? ` · total ${g.total}` : ''}${fav} · updated ${etTime(g.made_utc)}</p>
+      <div class="tbl-wrap"><table><thead><tr><th>Player</th><th class="n">Guessed salary</th><th class="n">Last salary</th><th class="n">Projected points</th></tr></thead><tbody>${g.players.map(p => `<tr><td>${esc(p.name)} <small>${esc(p.team)} ${esc(p.pos)}${p.st ? ' · ' + esc(p.st.toLowerCase()) : ''}</small></td><td class="n">~${usd(p.guess_sal)}</td><td class="n">${usd(p.last_sal)}</td><td class="n">${p.proj.toFixed(1)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="note">Projected points are the average of ESPN and Sleeper. FORGE's own numbers come in once the real slate is built.</p>
+      <details><summary>Sample lineups at these guessed salaries</summary><ol>${g.lineups.map(l => `<li><b>${esc(l.cpt)}</b> (captain), ${l.flex.map(esc).join(', ')} <small>~${usd(l.guess_sal)}</small></li>`).join('')}</ol><p class="note">Only to show which shapes fit. They may not fit the real salaries.</p></details>`;
+    $$('#earlyBody [data-e]').forEach(b => b.onclick = () => { EARLYG = b.dataset.e; renderEarly(); });
+  }
+  // (2026-12-17, FORGE: "I am not seeing any slates ... under NBA") tonight's games and projections while FORGE has no DraftKings file: tools/early_nba.py
+  let EARLYNG = '', EARLYNO = false;
+  function renderEarlyNba(box) {
+    const d = (EARLY.slates || []).find(x => x.sport === 'NBA' && x.games.some(g => new Date(g.start_utc) > Date.now())), have = IDX.some(x => sportOf(x) === 'NBA' && new Date(x.kickoff_utc) > Date.now()); box.hidden = !d || have; if (box.hidden) return; if (!EARLYNO) { EARLYNO = true; box.open = true; }
+    box.querySelector('summary b').textContent = "Tonight's NBA games"; $('#earlySum').textContent = `${d.games.length} game${d.games.length > 1 ? 's' : ''} · waiting for the DraftKings file`;
+    const t = x => new Date(x).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), P = d.players.filter(p => !EARLYNG || p.game === EARLYNG);
+    $('#earlyBody').innerHTML = `<div class="bemsg warn"><b>You can't build lineups for tonight yet.</b> FORGE has the games and projections, but not tonight's DraftKings salaries and player IDs. An administrator can add them on Build &amp; Enter by uploading DraftKings' player file or an entries file.</div>
+      <div class="actions" role="group" aria-label="Game" style="margin:10px 0"><button type="button" class="btn small${EARLYNG ? '' : ' primary'}" data-n="" aria-pressed="${!EARLYNG}">All games</button>${d.games.map(g => `<button type="button" class="btn small${g.game === EARLYNG ? ' primary' : ''}" data-n="${esc(g.game)}" aria-pressed="${g.game === EARLYNG}">${esc(g.game.replace('@', ' @ '))} <small>${t(g.start_utc)}</small></button>`).join('')}</div>
+      <p class="note">Betting lines read ${etTime(d.lines_utc)}. Players ruled out or doubtful on the league's injury report are left out. Points are projected DraftKings points.</p>
+      <div class="tbl-wrap"><table><thead><tr><th>Player</th><th class="n">Points</th><th class="n">Last $</th></tr></thead><tbody>${P.map(p => `<tr><td>${esc(p.name)} <small>${esc(p.team)} ${esc(p.pos)}${p.st && p.st.toLowerCase() !== 'available' ? ' · ' + esc(p.st.toLowerCase()) : ''}</small></td><td class="n">${p.proj.toFixed(1)}${p.src === 'sleeper' ? '*' : ''}</td><td class="n">${p.last_sal ? '$' + p.last_sal.toLocaleString('en-US') : '–'}</td></tr>`).join('')}</tbody></table></div>
+      <p class="note">* No points line posted, so this is Sleeper's projection. Everyone else comes from the betting lines. Last $ is his most recent DraftKings Classic salary, not tonight's.</p>`;
+    $$('#earlyBody [data-n]').forEach(b => b.onclick = () => { EARLYNG = b.dataset.n; renderEarly(); });
+  }
   let SPORT = LS.get('forge_sport') || 'NFL';   // 2026-10-21 (FORGE): NFL / NBA tabs up top
   const sportOf = x => (x && x.kind && String(x.kind).startsWith('nba')) ? 'NBA' : 'NFL';
   function renderSports() { $$('#sportPicker button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sport === SPORT))); }
