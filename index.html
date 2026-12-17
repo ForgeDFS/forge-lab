@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="fb97622de90d"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="5690104202f6"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -3217,7 +3217,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   // (2026-12-16) every failure says what happened and what to press next; the server's own words stay under "Details"
   const isDkBlock = r => /DraftKings status source|status check:/.test(r || '');
   function plain(r) { r = String(r || ''); let m;
-    if (isDkBlock(r)) return ['FORGE needs a fresh DraftKings player file', ACCT.me && ACCT.me.role === 'admin' ? 'Give FORGE the DraftKings player file below, then press FORGE LINEUPS again. It takes about a minute.' : 'The FORGE administrator has to refresh the DraftKings file. Nothing is wrong with your account or your lineup count.'];
+    if (isDkBlock(r)) return ['FORGE needs a fresh DraftKings player file', ACCT.me && ACCT.me.role === 'admin' ? 'Give FORGE a DraftKings file below (DKSalaries.csv also brings injury tags), then press FORGE LINEUPS again. It takes about a minute.' : 'The FORGE administrator has to refresh the DraftKings file. Nothing is wrong with your account or your lineup count.'];
     if ((m = r.match(/set Lineups to (\d+)/))) return ['Your file has more entries than lineups', `It needs ${m[1]} lineups. Build ${m[1]}, then fill it again (your upload is kept).`];
     if (/rules out \[|status (OUT|O|IR|D)\b|now OUT|OUT --|withdrawn/.test(r)) return ['A player in these lineups was ruled out', 'Press FORGE LINEUPS for a new set without him, then fill your file again (your upload is kept).'];
     if (/locked|started|too close to lock|tipped/.test(r)) return ['This slate has locked', 'Choose a later slate.'];
@@ -3227,13 +3227,12 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     return ['The build didn\'t finish', 'Press FORGE LINEUPS again. If it fails twice, the details below say why.']; }
   function failBox(s) { const [h, t] = plain(s.reason); return `<div class="bemsg bad"><b>${esc(h)}.</b> ${esc(t)}</div>${isDkBlock(s.reason) ? dkFileHtml() : ''}<details><summary>Details</summary><p class="note">${esc(s.state || '')}: ${esc(s.reason || 'no reason recorded')}</p></details>`; }
   function dkFileHtml() { if (!(ACCT.me && ACCT.me.role === 'admin')) return '';
-    return `<div class="dkfile"><p class="note">On DraftKings, open any contest for the slate and press <b>Export to CSV</b> above the player list. Choose that file (DKSalaries.csv) here.</p><label class="btn filebtn"><input type="file" class="dkIn" accept=".csv">Choose DKSalaries.csv</label> <span class="status dkMsg" role="status"></span></div>`; }
+    return `<div class="dkfile"><p class="note">Slate not in the list? Give FORGE either DraftKings file: your entries file (<b>DKEntries.csv</b>) or the player list (<b>Export to CSV</b>, DKSalaries.csv). FORGE reads the players, IDs and salaries from it and adds the slate. NBA Classic and Showdown for now.</p><label class="btn filebtn"><input type="file" class="dkIn" accept=".csv">Choose DraftKings file</label> <span class="status dkMsg" role="status"></span></div>`; }
   function wireFail() { $$('.dkIn').forEach(i => i.onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) sendDkFile(f, i.closest('.dkfile').querySelector('.dkMsg')); }); }
   async function sendDkFile(f, el) {
     const say = (m, c) => { if (el.isConnected) { el.className = 'status dkMsg' + (c ? ' ' + c : ''); el.textContent = m; } };
     try { const bytes = new Uint8Array(await f.arrayBuffer()), head = new TextDecoder().decode(bytes.slice(0, 400));
-      if (/Entry ID/.test(head)) return say('That is your entries file. This needs DKSalaries.csv (Export to CSV).', 'err');
-      if (!/Name \+ ID/.test(head)) return say('That is not a DraftKings player file.', 'err');
+      if (!/Name \+ ID|Entry ID/.test(head)) return say('That is not a DraftKings file. Use DKEntries.csv or DKSalaries.csv.', 'err');   // (2026-12-16) either file adds a slate
       say('Sending…'); const rid = crypto.randomUUID();
       await acctSend('dkfile', { filename: f.name, csv_b64: u8b64(bytes), file_sha256: hex(await crypto.subtle.digest('SHA-256', bytes)), downloaded_utc: new Date(Math.min(Date.now(), f.lastModified || Date.now())).toISOString() }, rid);
       const t0 = Date.now(); BE.dkWait = rid; say('Sent. FORGE is checking it…');
