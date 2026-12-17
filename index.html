@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="dd9b8443db5c"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="c29d59c1b158"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -3195,10 +3195,10 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     let nLast = null; try { nLast = +localStorage.getItem('forge_be_n') || null; } catch (e) {}
     const nDef = BE.n || nLast || 20;
     box.innerHTML = `<p class="beslate"><b>${esc(FMT_LABEL(kind))}</b> · ${esc(String(D.slate.label || D.slate.game || D.slate.id).replace(/ · \d+:\d\d [AP]M$/, ''))}${lockT ? ` · ${locked ? 'locked' : 'locks'} ${etTime(lockT)}` : ''}</p>
+      ${kind === 'showdown' && ACCT.me ? `<div class="bestyle" style="margin:0 0 14px"><p style="margin:0 0 6px;font-weight:600" id="beStyleL">Which lineups?</p><div class="seg" id="beStyle" role="group" aria-labelledby="beStyleL"><button type="button" data-s="">FORGE's lineups</button><button type="button" data-s="own">My own version</button></div><p class="note" id="beStyleN"></p></div>` : ''}
       <div class="begorow"><label for="beN">How many lineups? <small>1 to 150</small></label><input id="beN" type="number" inputmode="numeric" min="1" max="150" value="${nDef}">
       <span class="bequick">${[1, 5, 20, 40, 150].map(x => `<button type="button" class="btn small" data-n="${x}">${x}</button>`).join('')}</span>
       <button type="button" class="btn primary" id="beGo"${locked ? ' disabled' : ''}>FORGE LINEUPS</button></div>
-      ${kind === 'showdown' && ACCT.me ? `<div class="bestyle" style="margin-top:12px"><p style="margin:0 0 6px;font-weight:600" id="beStyleL">Which lineups?</p><div class="seg" id="beStyle" role="group" aria-labelledby="beStyleL"><button type="button" data-s="">FORGE's lineups</button><button type="button" data-s="own">My own version</button></div><p class="note" id="beStyleN"></p></div>` : ''}
       <p class="note">${locked ? 'This slate has locked. Choose another slate above.' : `Every lineup is different, and #1 is always FORGE's best. Usually 1 to 3 minutes.`}</p><div id="beAlert" aria-live="polite"></div><div id="beOut" aria-live="polite">${msg || ''}</div>`;
     $$('.bequick [data-n]', box).forEach(b => b.onclick = () => { $('#beN').value = b.dataset.n; });
     const styleUI = () => { const v = beStyle(); $$('#beStyle button', box).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === v))); const n = $('#beStyleN'); if (n) n.textContent = v ? 'Same method, with each projection nudged a little just for you. Usually about half of 20 lineups differ from the main set. This choice is remembered on this device.' : 'The main set. Everyone who picks this gets the same lineups in the same order.'; };
