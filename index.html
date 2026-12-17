@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="9de4d91a7189"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="d102e3a32ad6"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -1220,6 +1220,8 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       return `<button type="button" class="slate-chip ${x.status}" data-id="${x.id}" aria-pressed="${x.id === CUR}"><b>${top}</b><span>${mid}</span><small>${kickLocal(x)}${x.status === 'live' ? ' · locked' : x.status === 'complete' ? ' · final' : ''}</small></button>`; };
     el.hidden = !L.length; renderEarly();
     el.innerHTML = (C.length ? `<div class="pickrow"><span class="pklab">Classic</span><div class="pkchips">${C.map(chip).join('')}</div></div>` : '') + (S.length ? `<div class="pickrow"><span class="pklab">Showdown</span><div class="pkchips">${S.map(chip).join('')}</div></div>` : '') + (TI.length ? `<div class="pickrow"><span class="pklab">Tiers</span><div class="pkchips">${TI.map(chip).join('')}</div></div>` : '');
+    const nf = SPORT !== 'NBA' ? [] : ((((EARLY || {}).slates || []).find(x => x.sport === 'NBA') || {}).games || []).filter(g => new Date(g.start_utc) > Date.now() && !IDX.some(x => String(x.kind) === 'nba_showdown' && active(x) && x.game === g.game));   // (2026-12-17, FORGE) single games with no Showdown file yet
+    if (nf.length && L.length) el.insertAdjacentHTML('beforeend', `<p class="note" id="noFile">No Showdown yet for ${nf.map(g => esc(g.game.replace('@', ' @ '))).join(', ')}. Each single game needs its own DraftKings file: an administrator uploads it on Build &amp; Enter.</p>`);
     $$('.slate-chip', el).forEach(b => b.onclick = () => loadSlate(b.dataset.id));
     const on = el.querySelector('[aria-pressed="true"]'); if (on) { const row = on.parentElement, r0 = row.getBoundingClientRect(), r1 = on.getBoundingClientRect(); row.scrollLeft = Math.max(0, row.scrollLeft + (r1.left - r0.left) - (row.clientWidth - on.offsetWidth) / 2); }
   }
@@ -1228,7 +1230,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   let EARLY = null, EARLYG = null;
   function renderEarly() {
     const box = $('#earlyBox'); if (!box) return;
-    if (!EARLY) { EARLY = { slates: [] }; getJSON('early').then(x => { EARLY = x; renderEarly(); }).catch(() => {}); }
+    if (!EARLY) { EARLY = { slates: [] }; getJSON('early').then(x => { EARLY = x; renderPicker(); }).catch(() => {}); }
     if (SPORT === 'NBA') return renderEarlyNba(box); if (SPORT !== 'NFL') { box.hidden = true; return; } box.querySelector('summary b').textContent = 'Coming up: early look';
     const L = (EARLY.slates || []).filter(x => x.sport !== 'NBA' && new Date(x.kickoff_utc) > Date.now() && !IDX.some(y => y.id === x.slate)); box.hidden = !L.length; if (!L.length) return;
     $('#earlySum').textContent = `${L.length} Showdown${L.length > 1 ? 's' : ''} without DraftKings salaries yet`;
