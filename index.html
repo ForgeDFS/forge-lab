@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="5690104202f6"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="27255bada8ea"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -951,6 +951,9 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
     <div class="props" id="propCards"></div>
     <details class="more nba-only"><summary>Chance to lead the slate <small>20,000 simulated nights</small></summary><div class="mb"><div class="nbaleaders" id="nbaLeaders"><p class="note">No NBA slate loaded.</p></div></div></details>
     <div class="nfl-only">
+      <details class="more" id="lwBox" hidden open><summary>Line moves <small id="lwAs"></small></summary><div class="mb"><p class="note">Every player line since FORGE first saw it, biggest change first. Change counts the line and its price together: +5% means the market now gives him a 5 points better chance of beating his first line. Information, not picks: on past NFL games, betting with or against these moves did not make money.</p>
+        <div class="toolbar" id="lwSeg"><button type="button" class="btn small primary" data-w="move" aria-pressed="true">Since first seen</button><button type="button" class="btn small" data-w="move24" aria-pressed="false">Last 24 hours</button><button type="button" class="btn small" data-w="move3" aria-pressed="false">Last 3 hours</button></div>
+        <div class="tbl-wrap"><table id="lwT"><thead><tr><th>Player</th><th>Prop</th><th class="n">Change</th><th class="n">First</th><th class="n">Now</th><th>Path</th><th class="n">Pinnacle</th></tr></thead><tbody></tbody></table></div></div></details>
       <details class="more"><summary><span id="nflLeadTitle">Who leads the game</span> <small>FORGE's stat simulation</small></summary><div class="mb"><div class="nbaleaders" id="nflLeaders"><p class="note">No NFL slate loaded.</p></div></div></details>
       <details class="more"><summary>FORGE's prop paper record <small>every posted line, graded after the game</small></summary><div class="mb"><div id="propsRec"><p class="note">Loading…</p></div></div></details>
       <details class="more"><summary>Where FORGE's own model disagrees with the book <small>research</small></summary><div class="mb"><p class="note">FORGE's chance of going over each posted line from its own stat model (no prop prices used), next to the book's. <b>Research, not picks:</b> on 79 past games FORGE's numbers added information beyond the prices (backtest), but its disagreements did not make money there (+1% to +3%, inside the noise) and Week 6 did not confirm. A paper record starts this week. Known lean: FORGE's model sits on the under for catches and yards in general (it averaged 44-46% overs where 49-50% hit), so an under here is often that lean, not a read on the player. Touchdown props are left out here: FORGE's touchdown numbers swing too much on a few recent games and were clearly worse than the book's in the test.</p>
@@ -1692,6 +1695,17 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
         ${f ? `<div class="card"><h4>FORGE model: ${f.total} pts</h4><ol style="list-style:none;padding:0">${parts(f)}</ol><p class="note">${f.baseline ? 'No NFL games in his history yet (rookie, backup or fullback), so this is a baseline: what the low-usage players at his position average this season (backup QBs: what non-starting QBs produce per game). It is a stand-in, not a read on him.' : (f.games != null ? 'Built from his last ' + f.games + ' games (2023 on), team scoring and the opponent.' : '')}${f.missing && f.missing.length ? ' Not modeled: ' + f.missing.join(', ') + '.' : ''} Two-point conversions are left out.</p></div>` : `<div class="card"><h4>FORGE model</h4><p class="note">No game history to build from.</p></div>`}</div>`; };
     sel.onchange = show; show();
   }
+  function renderWatch(data) {   // (2026-12-16) tools/line_watch.py: how each player line moved
+    const box = $('#lwBox'), id = (data.slate || {}).id; box.hidden = true; if (!id || (data.slate || {}).kind === 'classic') return;
+    getJSON(id + '.watch').then(W => {
+      if (!W || !(W.rows || []).length || ((D || data).slate || {}).id !== id) return; box.hidden = false;
+      $('#lwAs').textContent = 'as of ' + new Date(W.as_of).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      const spark = h => { if (!h || h.length < 2) return '—'; const v = h.map(x => x[1] + (x[2] - 0.5)), lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1, t = h.map(x => +new Date(x[0])), a = t[0], b = +new Date(W.as_of) - a || 1; let p = ''; v.forEach((y, i) => { const X = (70 * (t[i] - a) / b).toFixed(1), Y = (16 - 14 * (y - lo) / r).toFixed(1); p += i ? `H${X}V${Y}` : `M${X} ${Y}`; }); return `<svg width="72" height="18" viewBox="0 0 72 18" role="img" aria-label="line path"><path d="${p}H70" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`; };
+      const draw = k => { const R = W.rows.filter(r => r.now != null && r[k] != null).sort((a, b) => Math.abs(b[k]) - Math.abs(a[k])); const gone = k === 'move' ? W.rows.filter(r => r.gone) : [];
+        $('#lwT tbody').innerHTML = gone.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.prop)}</td><td colspan="5">line taken down at ${r.first} (last seen ${new Date(r.last_seen).toLocaleTimeString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })})</td></tr>`).join('') + (R.map(r => { const c = Math.round(100 * r[k]); return `<tr><td>${esc(r.name)}</td><td>${esc(r.prop)}</td><td class="n ${c > 0 ? 'netpos' : c < 0 ? 'netneg' : ''}">${c > 0 ? '+' : ''}${c}%</td><td class="n">${r.first}</td><td class="n">${r.now}</td><td>${spark(r.hist)}</td><td class="n">${r.pin == null ? '—' : r.pin}</td></tr>`; }).join('') || (gone.length ? '' : '<tr><td colspan="7" class="note">No earlier read to compare with yet.</td></tr>')); };
+      box.querySelectorAll('#lwSeg button').forEach(b => b.onclick = () => { box.querySelectorAll('#lwSeg button').forEach(x => { x.setAttribute('aria-pressed', String(x === b)); x.classList.toggle('primary', x === b); }); draw(b.dataset.w); }); box.querySelectorAll('#lwSeg button').forEach((x, i) => { x.setAttribute('aria-pressed', String(!i)); x.classList.toggle('primary', !i); }); draw('move');
+    }).catch(() => {});
+  }
   function renderNFLProps(data) {   // 2026-10-22: NFL prop leaderboards (tools/nfl_leaders.py, v0) -- Props & odds tab only
     const L = data.leaders || {}, isC = data.slate && data.slate.kind === 'classic', pc = v => (100 * v).toFixed(v < 0.1 ? 1 : 0) + '%';
     $('#nflLeadTitle').textContent = isC ? 'Who leads the main slate' : 'Who leads the game';
@@ -1713,7 +1727,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   function init(data, meta) {
     meta = meta || {}; const isNBA = sportOf(data.slate), isTI = String((data.slate || {}).kind || '').includes('tiers'); document.body.classList.toggle('nba', isNBA === 'NBA' || isTI); document.body.classList.remove('nbasd'); document.body.classList.toggle('nbati', isTI);
     if (isNBA === 'NBA' || isTI) { D = data; return initNBA(data, meta); }
-    renderNFLProps(data);
+    renderNFLProps(data); renderWatch(data);
     const isC = data.slate && data.slate.kind === 'classic'; document.body.classList.toggle('classic', isC);
     setTimeout(() => { if (typeof DKFILE !== 'undefined' && DKFILE) fillDK(DKFILE); renderManual(); emFill(); }, 0);   // re-check a loaded entries file against the newly picked game
     if (isC) { D = data; return initClassic(data, meta); }
