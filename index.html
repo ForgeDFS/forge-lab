@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="c556ae1485e3"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="b3add3a55596"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -614,6 +614,13 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
   #p-players #nbaTable tr.xrow { display: block; } #p-players #nbaTable tr.xrow td { display: block; }
 }
 @media (max-width: 720px) { #sportPicker { max-width: calc(100vw - 190px); min-width: 0; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; } #sportPicker::-webkit-scrollbar { display: none; } }   /* (phase 5) the sport strip scrolls inside itself; the page never scrolls sideways */
+.hcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.hcal .hw { font-size: 12px; color: var(--ink-3); text-align: center; }
+.hcal .hc { min-height: 64px; border: 1px solid var(--line); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; background: var(--surface); text-align: left; color: var(--ink); }
+.hcal .hc.empty { border: 0; background: none; } .hcal .hc.on { cursor: pointer; border-color: var(--line-strong); background: var(--surface-raised); }
+.hcal .hc.sel { outline: 2px solid var(--s1); } .hcal .hc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.histbanner { border: 1px solid var(--s1); border-radius: 10px; padding: 8px 12px; margin: 10px 0; background: var(--surface-raised); }
+@media (max-width: 640px) { .hcal .hc { min-height: 52px; padding: 4px; font-size: 11px; } .hcal .hc span.dim { display: none; } }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -636,10 +643,12 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
     <button class="tab" role="tab" id="tab-players" aria-selected="false" data-p="players" data-grp="props sims">Players</button>
     <button class="tab" role="tab" id="tab-enter" aria-selected="false" data-p="enter">Build &amp; Enter</button>
     <button class="tab" role="tab" id="tab-record" aria-selected="false" data-p="record" data-grp="lineups past recap real">Results</button>
+    <button class="tab" role="tab" id="tab-history" aria-selected="false" data-p="history">History</button>
     <button class="tab" role="tab" id="tab-lab" aria-selected="false" data-p="lab" data-grp="builder dk how">Lab</button>
   </nav>
 </div>
 <div class="wrap">
+  <div id="histBanner" class="histbanner" hidden></div>
   <section id="msBox" aria-label="More sports"><div id="msPick" class="toolbar"></div><div id="msHead"></div><div id="msBody"><p class="note">Loading…</p></div></section>
   <div class="newver" id="newVer" hidden>A newer version of FORGE is ready. <button type="button" class="btn small primary" id="newVerBtn">Refresh now</button></div>
   <nav id="slatePicker" aria-label="Slates" hidden></nav>
@@ -821,6 +830,7 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
           <div class="flt" id="fltC"></div>
           <div class="expo" id="cExpo"></div>
           <div class="grid" id="cGrid"></div>
+          <div id="hGradeC"></div>
         </div>
       </div>
     </div>
@@ -900,7 +910,7 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
       <div class="toolbar"><input type="search" id="nbaBSearch" placeholder="Search players" aria-label="Search players"><select id="nbaBGame" aria-label="Game"></select><button class="btn small" id="nbaBReset" type="button">Reset</button><span class="note" id="nbaBCount"></span></div>
       <p class="note" style="margin:-4px 0 10px">Lock = in every lineup. Out = never used. <span class="sdonly">CPT pool = only these can captain (none ticked = FORGE's 3 likeliest top scorers).</span> Type over a projection to use your own number. Players without a betting line start Out; untick to use them with FORGE's engine projection.</p>
       <div class="tbl-wrap"><table id="nbaBTable"><thead><tr><th>Player</th><th class="n" id="nbaBSalH">Salary</th><th class="n">Proj</th><th class="sdonly">CPT pool</th><th>Lock</th><th>Out</th></tr></thead><tbody></tbody></table></div>
-      <div id="nbaOut" hidden><div class="toolbar" style="margin-top:16px"><h3>Your lineups</h3><button type="button" class="btn small" id="nbaCsv">Download for DraftKings</button><button class="btn primary emgo" type="button" data-em="1">Enter on phone · one at a time</button></div><div id="nbaPlan"></div><div class="expo" id="nbaExpo"></div><div class="grid" id="nbaGrid"></div></div>
+      <div id="nbaOut" hidden><div id="hGradeN"></div><div class="toolbar" style="margin-top:16px"><h3>Your lineups</h3><button type="button" class="btn small" id="nbaCsv">Download for DraftKings</button><button class="btn primary emgo" type="button" data-em="1">Enter on phone · one at a time</button></div><div id="nbaPlan"></div><div class="expo" id="nbaExpo"></div><div class="grid" id="nbaGrid"></div></div>
     </div>
     </div>
     </div>
@@ -1054,6 +1064,13 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
     <div id="btCur"><p class="note">Loading…</p></div>
   </section>
 
+  <section class="panel" id="p-history" hidden>
+    <h3 class="subh">History</h3>
+    <p class="lede">Every finished slate FORGE has on file: NBA and NFL, Classic, Showdown and Tiers. Pick a day, then open any slate: it loads FORGE's data exactly as it was before lock, you build in the Builder with any settings, and every lineup is graded against the real contest (actual points, finishing place, prize).</p>
+    <div class="toolbar" id="hFilt"></div>
+    <div id="hCal"><p class="note">Loading…</p></div>
+    <div id="hDay"></div>
+  </section>
   <section class="panel" id="p-past" hidden>
     <div class="seg subnav" role="group" aria-label="Results"><button type="button" data-go="record" aria-pressed="false">Live record</button><button type="button" data-go="lineups" aria-pressed="false">How FORGE played</button><button type="button" data-go="past" aria-pressed="false">Past contests</button><button type="button" data-go="recap" aria-pressed="false">Last night</button><button type="button" data-go="real" aria-pressed="false">Real results</button></div>
     <p class="note nba-only">Past contests are NFL Showdowns for now.</p>
@@ -1118,7 +1135,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     document.body.dataset.tab = p;   // the slate picker shows on the Slate tab only; elsewhere the header carries a Change slate button   // 2026-10-28 redesign: overlay alerts live on the Slate brief
     $$('.tab[data-p]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.p === p || (t.dataset.grp || '').split(' ').includes(p))));
     $$('.panel').forEach(x => x.hidden = x.id !== 'p-' + p); $$('.subnav button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.go === p)));
-    LS.set('forge_tab', p); if (p === 'past' && typeof renderPast === 'function') renderPast(); if (p === 'recap' && typeof renderMorning === 'function') renderMorning(); if (p === 'real' && typeof renderReal === 'function') renderReal(); if (p === 'sims' && typeof simsReady === 'function') simsReady(); if (p === 'hub') renderHub();
+    LS.set('forge_tab', p); if (p === 'history' && typeof renderHistory === 'function') renderHistory(); if (p === 'past' && typeof renderPast === 'function') renderPast(); if (p === 'recap' && typeof renderMorning === 'function') renderMorning(); if (p === 'real' && typeof renderReal === 'function') renderReal(); if (p === 'sims' && typeof simsReady === 'function') simsReady(); if (p === 'hub') renderHub();
     if (p === 'dk' && typeof renderManual === 'function') { try { renderManual(); emFill(); if (DKFILE) fillDK(DKFILE); } catch (e) { console.error(e); } }
     if (p === 'enter' && typeof renderBE === 'function') { try { renderBE(); renderFills(); renderUploads(); } catch (e) { console.error(e); } }
     if (p === 'record' && typeof renderRecord === 'function') { try { Promise.resolve(renderRecord()).catch(e => console.error(e)); } catch (e) { console.error(e); } }   // (2026-11-04) Results filled on open for NBA too (it was only rendered when an NFL slate loaded -> 'Loading…' forever on NBA)
@@ -1265,6 +1282,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   function defaultSlate() { const k = x => new Date(x.kickoff_utc).getTime(), S = IDX.filter(x => sportOf(x) === SPORT).sort((a, b) => k(a) - k(b)), soon = S.filter(x => active(x) && k(x) > Date.now()), up = S.filter(active);   // next slate that has not locked yet, then a live one
     return (soon[0] || up[up.length - 1] || S[S.length - 1] || IDX[IDX.length - 1]); }
   async function loadSlate(id) {
+    { const hb = document.getElementById('histBanner'); if (hb) hb.hidden = true; }
     CUR = id; renderPicker(); $('#statusText').textContent = 'Loading';
     try { const d = await getJSON(id); HUBD = d; const ob = await ownerBuilds(id); if (ob) { d.builds = ob; d.owner = true; } else d.builds = d.builds || {};
       document.body.classList.toggle('owner', !!ob); init(d, IDX.find(x => x.id === id)); loadCanonical(id).catch(e => console.error(e)); LS.set('forge_slate', id); renderOwnerLink(); document.body.dataset.slate = id; oldNote();
@@ -2644,7 +2662,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     if (!chosen.length) { st.className = 'status err'; st.textContent = 'No legal lineup fits these rules. Loosen a lock, the salary floor or a rule.'; return; }
     CL.result = chosen.map(c => ({ players: slotOrder(c.lu), proj: c.s, sal: c.lu.reduce((t, p) => t + p.sal, 0) }));
     st.textContent = `Forged ${chosen.length} of ${opt.n} lineups in ${Math.round(performance.now() - t0)} ms` + (chosen.length < opt.n ? ' · loosen the rules for more' : '');
-    $('#cOut').hidden = false; FLT.c = mkF(); renderC();
+    $('#cOut').hidden = false; FLT.c = mkF(); renderC(); histGrade();
     logBuild('classic', Object.assign({ recipe: CL.recipe, mine: $('#cMine').checked, locks: [...CL.lock], outs: [...CL.out],
       edits: Object.fromEntries(D.players.filter(p => CL.proj[p.name] != null && p.proj != null && Math.abs(CL.proj[p.name] - p.proj) > 0.005).map(p => [p.name, CL.proj[p.name]])) }, opt),
       CL.result.map(l => ({ players: l.players.map(p => p.name) })));
@@ -3724,10 +3742,15 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   function gContest() { const R = D && D.result; if (!R) return null; const id = (RPC && R.contests.some(c => c.cid === RPC)) ? RPC : R.default_contest; const c = R.contests.find(x => x.cid === id) || R.contests[0];
     if (!GR[c.cid]) { const p = u16(c.pts), n = u32(c.cnt), above = new Float64Array(p.length); let s = 0; for (let i = 0; i < p.length; i++) { above[i] = s; s += n[i]; } GR[c.cid] = { p, n, above }; } return c; }
   function prizeAt(c, place) { if (!c.payout) return null; for (const [lo, hi, pr] of c.payout) if (place >= lo && place <= hi) return pr; return 0; }
+  // (2026-12-18 History) any lineup shape: NFL Showdown {cpt, flex}; NBA builder {lu: [players]} (Showdown: lu[0] = captain); NFL Classic {players}; plain name lists
+  function lnames(l) { const nm = x => typeof x === 'string' ? x : x && x.name;
+    if (l.cpt != null && l.flex) return { cpt: nm(l.cpt), flex: l.flex.map(nm) };
+    const arr = (l.lu || l.players || l.lineup || l.names || (Array.isArray(l) ? l : [])).map(nm);
+    return (l.lu && document.body.classList.contains('nbasd')) ? { cpt: arr[0], flex: arr.slice(1) } : { cpt: null, flex: arr }; }
   function gradeOne(l) {
-    const R = D && D.result, c = gContest(); if (!c) return null; const a = R.actual, names = [l.cpt, ...l.flex];
+    const R = D && D.result, c = gContest(); if (!c) return null; const a = R.actual, L = lnames(l), names = L.cpt == null ? L.flex : [L.cpt, ...L.flex];
     if (names.some(n => a[n] == null)) return { c, unknown: names.filter(n => a[n] == null) };
-    const pts = Math.round((1.5 * a[l.cpt] + l.flex.reduce((t, n) => t + a[n], 0)) * 100) / 100, k = Math.round(pts * 100), G = GR[c.cid];
+    const pts = Math.round(((L.cpt == null ? 0 : 1.5 * a[L.cpt]) + L.flex.reduce((t, n) => t + a[n], 0)) * 100) / 100, k = Math.round(pts * 100), G = GR[c.cid];
     let lo = 0, hi = G.p.length; while (lo < hi) { const m = (lo + hi) >> 1; if (G.p[m] > k) lo = m + 1; else hi = m; }   // scores stored high -> low
     const greater = lo < G.p.length ? G.above[lo] : c.entries, equal = (lo < G.p.length && G.p[lo] === k) ? G.n[lo] : 0, place = greater + 1;
     let prize = null; if (c.payout) { let t = 0; for (let r = place; r <= place + equal; r++) t += prizeAt(c, r); prize = t / (equal + 1); }
@@ -3756,7 +3779,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       ${tile('Vs cash line', avgCash == null ? '—' : (avgCash >= 0 ? '+' : '−') + fmt(Math.abs(avgCash), 1), c.cash_line == null ? 'no prize table' : `average lineup · cash line ${fmt(c.cash_line, 2)} pts`, avgCash == null ? '' : avgCash >= 0 ? 'gain' : 'loss')}</div>
       ${L.length - n ? `<p class="note">${L.length - n} lineup(s) not graded: a player's actual points are missing.</p>` : ''}
       <p class="note">Graded from FORGE's pre-game data against the real final standings. Your lineups weren't in the real contest, so places are where they would have finished. The Builder simulates 2,000 games in your browser; the lineups FORGE entered used far more, so its exact 20 can differ.</p>`;
-    $('#gContest', el).onchange = e => { RPC = e.target.value; renderPastTop(); renderBanner(); if (builder.result && builder.result.length) renderMine(); if (D.builds && D.builds[($('#buildSel') || {}).value]) renderForge(); };
+    $('#gContest', el).onchange = e => { RPC = e.target.value; renderPastTop(); renderBanner(); if (rerender && D.slate && D.slate.history) rerender(); if (builder.result && builder.result.length) renderMine(); if (D.builds && D.builds[($('#buildSel') || {}).value]) renderForge(); };
   }
   function renderBanner() {
     const b = $('#rpBanner'), s = D && D.slate; if (!b) return; if (!(s && s.replay)) { b.hidden = true; return; }
@@ -3780,7 +3803,69 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   function renderPastTop() {
     const el = $('#pastTop'); if (!el) return; const R = D && D.result; if (!R) { el.innerHTML = ''; return; } const c = gContest(), s = D.slate;
     el.innerHTML = `<h3 class="subh" style="margin-top:18px">Actual top 20 · Week ${s.week} ${s.away} @ ${s.home}</h3><p class="note">${shortContest(c.name)} · ${c.entries.toLocaleString('en-US')} entries · distinct lineups in finishing order (entries = how many people played that exact lineup).</p>
-      <div class="tbl-wrap"><table><thead><tr><th class="n">Place</th><th>Captain</th><th>Flex</th><th class="n">Points</th><th class="n">Entries</th></tr></thead><tbody>${c.top20.map(t => `<tr><td class="n">${ordinal(t.rank)}</td><td><b>${t.cpt}</b></td><td>${t.flex.join(', ')}</td><td class="n">${fmt(t.pts, 2)}</td><td class="n">${t.entries}</td></tr>`).join('')}</tbody></table></div>`;
+      <div class="tbl-wrap"><table><thead><tr><th class="n">Place</th><th>Captain</th><th>Flex</th><th class="n">Points</th><th class="n">Entries</th></tr></thead><tbody>${c.top20.map(t => `<tr><td class="n">${ordinal(t.rank)}</td><td><b>${t.cpt || (t.names || [])[0] || ''}</b></td><td>${(t.flex || (t.names || []).slice(1)).join(', ')}</td><td class="n">${fmt(t.pts, 2)}</td><td class="n">${t.entries}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+
+
+  // ---------------------------------------------------------------- History (2026-12-18, FORGE: "a calendar: click the day, it loads every contest I played that day and the ones
+  // we just have data for, and lets me run FORGE on them"). tools/history_export.py -> data/history(.enc).json + data/hist/<id>; FORGE's own entries owner-only.
+  let HX = null, HOWN = null, HMON = null, HDAY = null, HF = 'all';
+  const hFmt = r => `${r.sport} ${r.format}`;
+  async function renderHistory() {
+    const el = $('#hCal'); if (!el) return;
+    if (!HX) { try { HX = (await getJSON('history')).slates || []; } catch (e) { el.innerHTML = '<p class="note">History is not published yet.</p>'; return; } }
+    if (HOWN === null && OPW && ENC) { try { const r = await fetch('data/history.owner.enc.json', { cache: 'no-cache' }); HOWN = r.ok ? (await odec(await r.json())).mine || {} : {}; } catch (e) { HOWN = {}; } }
+    const kinds = ['all', ...new Set(HX.map(hFmt))].sort((a, b) => a === 'all' ? -1 : b === 'all' ? 1 : a.localeCompare(b));
+    $('#hFilt').innerHTML = kinds.map(k => `<button type="button" class="btn small ${k === HF ? 'primary' : ''}" data-hf="${k}">${k === 'all' ? 'Everything' : k}</button>`).join('') + (HOWN && Object.keys(HOWN).length ? `<button type="button" class="btn small ${HF === 'mine' ? 'primary' : ''}" data-hf="mine">Only days I played</button>` : '');
+    $$('[data-hf]', $('#hFilt')).forEach(b => b.onclick = () => { HF = b.dataset.hf; renderHistory(); });
+    const X = HX.filter(r => r.date && (HF === 'all' || (HF === 'mine' ? HOWN && HOWN[r.id] : hFmt(r) === HF)));
+    const byDay = {}; X.forEach(r => (byDay[r.date] = byDay[r.date] || []).push(r));
+    const days = Object.keys(byDay).sort(); if (!days.length) { el.innerHTML = '<p class="note">No slates match.</p>'; $('#hDay').innerHTML = ''; return; }
+    if (!HMON || !days.some(d => d.slice(0, 7) === HMON)) HMON = days[days.length - 1].slice(0, 7);
+    const months = [...new Set(days.map(d => d.slice(0, 7)))], mi = months.indexOf(HMON), [Y, M] = HMON.split('-').map(Number);
+    const first = new Date(Y, M - 1, 1).getDay(), nd = new Date(Y, M, 0).getDate(), cells = [];
+    for (let i = 0; i < first; i++) cells.push('<div class="hc empty"></div>');
+    for (let d = 1; d <= nd; d++) { const k = `${HMON}-${String(d).padStart(2, '0')}`, L = byDay[k] || [], mine = HOWN ? L.filter(r => HOWN[r.id]) : [];
+      const net = mine.reduce((t, r) => t + HOWN[r.id].won - HOWN[r.id].fee, 0), sp = [...new Set(L.map(r => r.sport))];
+      cells.push(L.length ? `<button type="button" class="hc on ${k === HDAY ? 'sel' : ''}" data-hd="${k}"><b>${d}</b><span>${L.length} slate${L.length > 1 ? 's' : ''}</span><span class="dim">${sp.join(' · ')}</span>${mine.length ? `<span class="${net >= 0 ? 'gain' : 'loss'}">played · ${net >= 0 ? '+' : '−'}${usd2(Math.abs(net))}</span>` : ''}</button>` : `<div class="hc"><b class="dim">${d}</b></div>`); }
+    el.innerHTML = `<div class="toolbar"><button type="button" class="btn small" id="hPrev" ${mi <= 0 ? 'disabled' : ''}>‹</button><h3 style="margin:0">${new Date(Y, M - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' })}</h3><button type="button" class="btn small" id="hNext" ${mi >= months.length - 1 ? 'disabled' : ''}>›</button></div>
+      <div class="hcal">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(w => `<div class="hw">${w}</div>`).join('')}${cells.join('')}</div>`;
+    $('#hPrev').onclick = () => { HMON = months[mi - 1]; renderHistory(); }; $('#hNext').onclick = () => { HMON = months[mi + 1]; renderHistory(); };
+    $$('[data-hd]', el).forEach(b => b.onclick = () => { HDAY = b.dataset.hd; renderHistory(); });
+    renderHistDay(byDay[HDAY] || []);
+  }
+  function renderHistDay(L) {
+    const el = $('#hDay'); if (!HDAY || !L.length) { el.innerHTML = '<p class="note">Pick a day.</p>'; return; }
+    L = [...L].sort((a, b) => (HOWN && HOWN[b.id] ? 1 : 0) - (HOWN && HOWN[a.id] ? 1 : 0) || hFmt(a).localeCompare(hFmt(b)) || b.contests - a.contests);
+    const mine = r => HOWN && HOWN[r.id];
+    el.innerHTML = `<h3 class="subh" style="margin-top:16px">${new Date(HDAY + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>Slate</th><th class="n">Contests</th><th class="n">Winner</th><th class="n">Cash line</th><th class="n">Top 1%</th>${HOWN ? '<th>You</th>' : ''}<th></th></tr></thead><tbody>${L.map(r => `<tr>
+      <td><b>${hFmt(r)}</b> ${esc(r.label || '')}<br><small class="dim">${esc(r.default.name)} · ${r.default.entries.toLocaleString('en-US')} entries</small></td><td class="n">${r.contests}</td><td class="n">${fmt(r.winner, 2)}</td><td class="n">${r.cash_line == null ? '—' : fmt(r.cash_line, 2)}</td><td class="n">${fmt(r.top1_line, 2)}</td>
+      ${HOWN ? `<td>${mine(r) ? `${mine(r).entries} entries · ${usd2(mine(r).fee)} in · <span class="${mine(r).won >= mine(r).fee ? 'gain' : 'loss'}">${usd2(mine(r).won)} back</span>` : '<span class="dim">—</span>'}</td>` : ''}
+      <td>${r.prelock ? `<button type="button" class="btn small primary" data-ho="${r.id}">Open &amp; build</button>` : '<span class="dim" title="FORGE did not save its pre-lock data for this slate">no pre-lock data</span>'}</td></tr>`).join('')}</tbody></table></div>
+      <p class="note">Winner, cash line and top-1% line are from the largest contest with a prize table. "Open &amp; build" loads FORGE's data as it was before lock; the Builder there is the in-browser builder, and every lineup you make is graded against the real contest.</p>`;
+    $$('[data-ho]', el).forEach(b => b.onclick = () => loadHistory(b.dataset.ho));
+  }
+  async function loadHistory(id) {
+    RPC = null; $('#statusText').textContent = 'Loading';
+    ['#hGradeN', '#hGradeC', '#bGrade'].forEach(x => { const e = $(x); if (e) e.innerHTML = ''; }); NB.result = []; CL.result = [];
+    try { const d = await getJSON('hist/' + id); d.builds = {}; let me = null;
+      if (OPW && ENC) { try { const r = await fetch('data/hist/' + id + '.owner.enc.json', { cache: 'no-cache' }); if (r.ok) { const o = await odec(await r.json()); me = o.entries || null; if (o.builds) { d.builds = o.builds; d.owner = true; } } } catch (e) {} }
+      CUR = id; { const hr = (HX || []).find(r => r.id === id), sp = hr ? hr.sport : sportOf(d.slate); if (sp !== SPORT) { SPORT = sp; renderSports(); } } init(d, { status: 'complete' }); D.slate.history = true; HME = me; renderHistBanner(); show('builder');
+    } catch (e) { fail(e); }
+  }
+  let HME = null;
+  function renderHistBanner() {
+    const b = $('#histBanner'), s = D && D.slate; if (!b) return; if (!(s && s.history && D.result)) { b.hidden = true; return; }
+    const c = gContest(); b.hidden = false;
+    b.innerHTML = `<div class="toolbar"><span><b>History · ${esc(s.history_id)}</b> · FORGE's data from before lock · winner scored ${fmt(c.top_score, 2)} in ${esc(shortContest(c.name))}</span><button type="button" class="btn small" id="hBack">Back to History</button><button type="button" class="btn small" id="hToday">Back to today</button></div>
+      ${HME && HME.length ? `<details><summary>Your ${HME.length} entries on this slate · ${usd2(HME.reduce((t, r) => t + (r.fee || 0), 0))} in · ${usd2(HME.reduce((t, r) => t + (r.prize || 0), 0))} back</summary><div class="tbl-wrap"><table><thead><tr><th>Contest</th><th>Lineup</th><th class="n">Pts</th><th class="n">Place</th><th class="n">Prize</th></tr></thead><tbody>${HME.map(r => `<tr><td>${esc(shortContest(r.contest || ''))}</td><td><small>${esc(r.lineup || '')}</small></td><td class="n">${r.pts == null ? '—' : fmt(r.pts, 2)}</td><td class="n">${r.rank ? ordinal(r.rank) + (r.of ? ' of ' + r.of.toLocaleString('en-US') : '') : '—'}</td><td class="n">${usd2(r.prize || 0)}</td></tr>`).join('')}</tbody></table></div></details>` : ''}`;
+    $('#hBack').onclick = () => show('history'); $('#hToday').onclick = () => { b.hidden = true; loadSlate(defaultSlate().id); };
+  }
+  function histGrade() {
+    const nb = document.body.classList.contains('nba'), el = nb ? $('#hGradeN') : $('#hGradeC'); if (!el) return;
+    if (!(D && D.slate && D.slate.history && D.result)) { el.innerHTML = ''; return; }
+    renderGrade(nb ? NB.result : (CL.result || []), el, histGrade); renderHistBanner();
   }
 
   // ---------------------------------------------------------------- NBA v0 (2026-10-21): projections from props, leaderboards, Classic builder (GLPK)
@@ -4023,7 +4108,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const ex = {}; chosen.forEach(c => c.lu.forEach(p => ex[p.name] = (ex[p.name] || 0) + 1));
     $('#nbaExpo').innerHTML = Object.entries(ex).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="chip">${k} <b>${Math.round(100 * v / chosen.length)}%</b></span>`).join('');
     $('#nbaGrid').innerHTML = chosen.map((c, i) => `<article class="lu"><header><span>#${i + 1}</span><span><b>${fmt(c.s)}</b> pts · <b>${money(c.lu.reduce((t, p) => t + p.sal, 0))}</b></span></header><ol>${c.lu.map((p, j) => `<li><span>${NSLOT[j]} ${p.name}</span><span class="p">${p.team} · ${p.game}</span></li>`).join('')}</ol></article>`).join('');
-    $('#nbaOut').hidden = false;
+    $('#nbaOut').hidden = false; histGrade();
     logBuild('nba_classic', { config: NB.cfg, n: N, uniq, exp: capP, stack: stackG, blowout: blowG, outs: [...NB.out], locks: [...NB.lock], proj_edits: NB.proj, vary: NB.vz ? VARY_S : 0 }, chosen.map(c => ({ players: c.lu.map(p => p.name) })));
   }
 
@@ -4060,7 +4145,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const ex = {}; chosen.forEach(c => c.lu.forEach(p => ex[p.name] = (ex[p.name] || 0) + 1));
     $('#nbaExpo').innerHTML = Object.entries(ex).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="chip">${k} <b>${Math.round(100 * v / chosen.length)}%</b></span>`).join('');
     $('#nbaGrid').innerHTML = chosen.map((c, i) => `<article class="lu"><header><span>#${i + 1}</span><span><b>${fmt(c.s)}</b> pts</span></header><ol>${c.lu.map((p, j) => `<li><span>${T[j]} ${p.name}</span><span class="p">${p.team} · ${fmt(PJ(p))}</span></li>`).join('')}</ol></article>`).join('');
-    $('#nbaOut').hidden = false;
+    $('#nbaOut').hidden = false; histGrade();
     logBuild(D.slate.kind, { n: N, uniq, exp: capP, outs: [...NB.out], locks: [...NB.lock], proj_edits: NB.proj }, chosen.map(c => ({ players: c.lu.map(p => p.name) })));
   }
 
@@ -4207,7 +4292,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const ex = {}; chosen.forEach(c => c.lu.forEach(p => ex[p.name] = (ex[p.name] || 0) + 1));
     $('#nbaExpo').innerHTML = Object.entries(ex).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="chip">${k} <b>${Math.round(100 * v / chosen.length)}%</b></span>`).join('');
     $('#nbaGrid').innerHTML = chosen.map((c, i) => `<article class="lu"><header><span>#${i + 1}</span><span><b>${fmt(c.s)}</b> pts · <b>${money(c.sal)}</b></span></header><ol>${c.lu.map((p, j) => `<li class="${j ? '' : 'cpt'}"><span>${j ? 'UTIL' : 'CPT'} ${p.name}</span><span class="p">${p.team} · ${money(j ? p.sal : p.cpt_sal)}</span></li>`).join('')}</ol></article>`).join('');
-    $('#nbaOut').hidden = false;
+    $('#nbaOut').hidden = false; histGrade();
     logBuild('nba_showdown', { n: N, uniq, exp: capP, top3: !!pool && !myC.length, my_cpt: myC.map(p => p.name), locks: [...NB.lock], proj_edits: NB.proj, cpt_caps: pool ? Object.fromEntries([...pool].map(i => [D.players[i].name, wcap[i]])) : null, outs: [...NB.out] }, chosen.map(c => ({ cpt: c.lu[0].name, flex: c.lu.slice(1).map(p => p.name) })));
   }
 
