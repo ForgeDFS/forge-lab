@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="b3add3a55596"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="097dfe4a9bfe"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -648,7 +648,6 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
   </nav>
 </div>
 <div class="wrap">
-  <div id="histBanner" class="histbanner" hidden></div>
   <section id="msBox" aria-label="More sports"><div id="msPick" class="toolbar"></div><div id="msHead"></div><div id="msBody"><p class="note">Loading…</p></div></section>
   <div class="newver" id="newVer" hidden>A newer version of FORGE is ready. <button type="button" class="btn small primary" id="newVerBtn">Refresh now</button></div>
   <nav id="slatePicker" aria-label="Slates" hidden></nav>
@@ -1071,6 +1070,7 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
     <div id="hCal"><p class="note">Loading…</p></div>
     <div id="hDay"></div>
   </section>
+  <div id="histBanner" class="histbanner" hidden></div>
   <section class="panel" id="p-past" hidden>
     <div class="seg subnav" role="group" aria-label="Results"><button type="button" data-go="record" aria-pressed="false">Live record</button><button type="button" data-go="lineups" aria-pressed="false">How FORGE played</button><button type="button" data-go="past" aria-pressed="false">Past contests</button><button type="button" data-go="recap" aria-pressed="false">Last night</button><button type="button" data-go="real" aria-pressed="false">Real results</button></div>
     <p class="note nba-only">Past contests are NFL Showdowns for now.</p>
@@ -3848,10 +3848,9 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   }
   async function loadHistory(id) {
     RPC = null; $('#statusText').textContent = 'Loading';
-    ['#hGradeN', '#hGradeC', '#bGrade'].forEach(x => { const e = $(x); if (e) e.innerHTML = ''; }); NB.result = []; CL.result = [];
     try { const d = await getJSON('hist/' + id); d.builds = {}; let me = null;
       if (OPW && ENC) { try { const r = await fetch('data/hist/' + id + '.owner.enc.json', { cache: 'no-cache' }); if (r.ok) { const o = await odec(await r.json()); me = o.entries || null; if (o.builds) { d.builds = o.builds; d.owner = true; } } } catch (e) {} }
-      CUR = id; { const hr = (HX || []).find(r => r.id === id), sp = hr ? hr.sport : sportOf(d.slate); if (sp !== SPORT) { SPORT = sp; renderSports(); } } init(d, { status: 'complete' }); D.slate.history = true; HME = me; renderHistBanner(); show('builder');
+      CUR = id; init(d, { status: 'complete' }); D.slate.history = true; HME = me; renderHistBanner(); show('builder');
     } catch (e) { fail(e); }
   }
   let HME = null;
