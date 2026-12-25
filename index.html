@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="fb2216219d35"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="8368997fdcb1"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -3304,7 +3304,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     return ['The build didn\'t finish', 'Press FORGE LINEUPS again. If it fails twice, the details below say why.']; }
   function failBox(s) { const [h, t] = plain(s.reason); return `<div class="bemsg bad"><b>${esc(h)}.</b> ${esc(t)}</div>${isDkBlock(s.reason) ? dkFileHtml() : ''}<details><summary>Details</summary><p class="note">${esc(s.state || '')}: ${esc(s.reason || 'no reason recorded')}</p></details>`; }
   function dkFileHtml() { if (!(ACCT.me && ACCT.me.role === 'admin')) return '';
-    return `<div class="dkfile"><p class="note">Slate not in the list? Give FORGE either DraftKings file: your entries file (<b>DKEntries.csv</b>) or the player list (<b>Export to CSV</b>, DKSalaries.csv). FORGE reads the players, IDs and salaries from it and adds the slate. NBA Classic and Showdown for now.</p><label class="btn filebtn"><input type="file" class="dkIn" accept=".csv">Choose DraftKings file</label> <span class="status dkMsg" role="status"></span></div>`; }
+    return `<div class="dkfile"><p class="note">Slate not in the list? Give FORGE either DraftKings file: your entries file (<b>DKEntries.csv</b>) or the player list (<b>Export to CSV</b>, DKSalaries.csv). FORGE reads the players, IDs and salaries from it and adds the slate: NBA and NFL, Classic, Showdown and Tiers. A Tiers slate gets its projections from the Classic slate of the same games, so add that one too.</p><label class="btn filebtn"><input type="file" class="dkIn" accept=".csv">Choose DraftKings file</label> <span class="status dkMsg" role="status"></span></div>`; }
   function wireFail() { $$('.dkIn').forEach(i => i.onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) sendDkFile(f, i.closest('.dkfile').querySelector('.dkMsg')); }); }
   async function sendDkFile(f, el) {
     const say = (m, c) => { if (el.isConnected) { el.className = 'status dkMsg' + (c ? ' ' + c : ''); el.textContent = m; } };
