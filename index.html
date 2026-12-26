@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="8368997fdcb1"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="36683cbf6f0c"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -1801,8 +1801,8 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     D.players.forEach(p => { p.value = p.proj / (p.sal / 1000); builder.proj[p.name] = baseProj(p); });
     const ST = D.simpack && D.simpack.stats, ix = ST ? Object.fromEntries(D.simpack.names.map((n, k) => [n, k])) : {};   // sim stats (tools/sim_pack.sim_stats)
     D.players.forEach(p => { const k = ix[p.name]; if (!ST || k == null) { p.floor = p.ceil = p.opt_cpt = p.opt_flex = p.lev = null; return; }
-      p.floor = ST.p15[k]; p.ceil = ST.p85[k]; p.sd = ST.sd[k]; p.opt_cpt = 100 * ST.opt_cpt[k]; p.opt_flex = 100 * ST.opt_flex[k];
-      p.lev = (p.own_flex == null || p.own_cpt == null) ? null : (p.opt_cpt + p.opt_flex) - (p.own_flex + p.own_cpt); p.cpt_lev = p.own_cpt == null ? null : p.opt_cpt - p.own_cpt; });   // (2026-11-15) captain leverage shown separately (Stokastic CPT leverage)
+      p.floor = ST.p15[k]; p.ceil = ST.p85[k]; p.sd = ST.sd[k]; p.opt_cpt = ST.opt_cpt[k] == null ? null : 100 * ST.opt_cpt[k]; p.opt_flex = ST.opt_flex[k] == null ? null : 100 * ST.opt_flex[k];
+      p.lev = (p.own_flex == null || p.own_cpt == null || p.opt_cpt == null || p.opt_flex == null) ? null : (p.opt_cpt + p.opt_flex) - (p.own_flex + p.own_cpt); p.cpt_lev = p.own_cpt == null || p.opt_cpt == null ? null : p.opt_cpt - p.own_cpt; });   // (2026-11-15) captain leverage shown separately (Stokastic CPT leverage)
     $$('#ptable .simcol').forEach(x => x.hidden = !ST); $('#simLegend').hidden = !ST; try { rangeChart(); renderMatchups(); } catch (e) { console.error(e); }
     const loc = u => { if (!u) return null; const d = new Date(String(u).replace(' UTC', 'Z').replace(' ', 'T')); return isNaN(d) ? null : d.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }); };
     const fr = loc(s.odds_as_of); $('#fresh').textContent = fr ? 'Odds as of ' + fr + (s.refreshed_utc ? ' · projections refreshed ' + loc(s.refreshed_utc) : '') : '';
