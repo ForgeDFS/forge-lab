@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="36683cbf6f0c"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="2593df47d17a"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -3294,7 +3294,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   // (2026-12-16) every failure says what happened and what to press next; the server's own words stay under "Details"
   const isDkBlock = r => /DraftKings status source|status check:/.test(r || '');
   function plain(r) { r = String(r || ''); let m;
-    if (isDkBlock(r)) return ['FORGE needs a fresh DraftKings player file', ACCT.me && ACCT.me.role === 'admin' ? 'Give FORGE a DraftKings file below (DKSalaries.csv also brings injury tags), then press FORGE LINEUPS again. It takes about a minute.' : 'The FORGE administrator has to refresh the DraftKings file. Nothing is wrong with your account or your lineup count.'];
+    if (isDkBlock(r)) return ['FORGE needs a fresh DraftKings player file', ACCT.me && ACCT.me.role === 'admin' ? 'Give FORGE a DraftKings file below (DKSalaries.csv also brings injury tags), then press FORGE LINEUPS again. It takes about a minute.' : (beStyle() ? 'Choose FORGE\'s lineups above and press again: you get the last finished set, if there is one. ' : '') + 'The FORGE administrator has to refresh the DraftKings file. Nothing is wrong with your account or your lineup count.'];
     if ((m = r.match(/set Lineups to (\d+)/))) return ['Your file has more entries than lineups', `It needs ${m[1]} lineups. Build ${m[1]}, then fill it again (your upload is kept).`];
     if (/rules out \[|status (OUT|O|IR|D)\b|now OUT|OUT --|withdrawn/.test(r)) return ['A player in these lineups was ruled out', 'Press FORGE LINEUPS for a new set without him, then fill your file again (your upload is kept).'];
     if (/locked|started|too close to lock|tipped/.test(r)) return ['This slate has locked', 'Choose a later slate.'];
@@ -3345,6 +3345,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       if (s.covers_n === false) { $('#beOut').innerHTML = failBox(s); wireFail(); BE.req = null; lockGo(false); return; }   // (2026-12-16) the button stayed disabled here
       if (!s.lineups) { await loadCanonical(D.slate.id); if (BE.req !== rid) return; }
       const c = CANON, L = s.lineups ? s.lineups : c && c.record_id === s.record_id ? (c.lineups || {})[s.kind] || [] : [];   // (2026-12-10) a FINAL build carries its own lineups
+      if (s.kept_old && L.length) BE.n = Math.min(BE.n || L.length, L.length);   // (2026-12-26) the last finished set can be shorter than the count asked for
       if (L.length < BE.n) { $('#beOut').innerHTML = '<div class="bemsg"><b>Built.</b> Loading your lineups…</div>'; BE.poll = setTimeout(pollReq, 10000); return; }
       BE.build = Object.assign({ record_id: s.record_id, config: s.config, made_utc: s.built_utc, kind: s.kind, n: BE.n, L: L.slice(0, BE.n), request_id: BE.req }, { st: s }); BE.req = null; lockGo(false); showBuild();
       return; }
@@ -3372,6 +3373,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const cnt = {}; b.L.forEach(l => l.forEach(id => { const nm = NM[id] || id; cnt[nm] = (cnt[nm] || 0) + 1; })); const top = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 8);
     const ist = s.input_steps || {}, warnS = Object.keys(ist).filter(k => /FAILED/.test(ist[k]) && !/DraftKings/.test(k));
     $('#beOut').innerHTML = `<div class="bemsg ok"><b>✓ ${b.n} lineup${b.n > 1 ? 's' : ''} ready</b> · ${s.style === 'own' ? 'same but different · ' : ''}built ${etTime(b.made_utc)}</div>
+      ${s.kept_old ? `<div class="bemsg warn" data-kept="1"><b>These are FORGE's last lineups, not a new build.</b> They were made ${etTime(b.made_utc)}. FORGE is waiting for a new DraftKings file, so line moves and players added since then are not in them.${s.removed_out ? ` ${s.removed_out} lineup${s.removed_out > 1 ? 's' : ''} with a player who is now out ${s.removed_out > 1 ? 'were' : 'was'} left out.` : ''} You can enter them now, or press FORGE LINEUPS again later for a new set.</div>` : ''}
       ${warnS.length ? `<p class="status err">Some updates did not run before this build: ${esc(warnS.join(', '))}. Check late injury news before you enter.</p>` : ''}
       <div class="actions"><button type="button" class="btn primary" id="beNext">Put them in my DraftKings file</button><button type="button" class="btn" id="beHand">Enter by hand, one at a time</button><button type="button" class="btn" id="beCsv">Download lineups (CSV)</button></div>
       ${b.n > 1 ? `<p class="note"><b>Most used:</b> ${top.map(([nm, c]) => `${esc(nm)} ${Math.round(100 * c / b.n)}%`).join(' · ')}</p>` : ''}
@@ -3380,7 +3382,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
         <dt>Method</dt><dd>${esc(m.config || b.config)}${m.version ? ' · ' + esc(m.version) : ''}${m.construction ? '<br><span class="note">' + esc(m.construction) + '</span>' : ''}</dd>
         <dt>Evidence</dt><dd class="note">${esc(m.research || 'not recorded')}</dd><dt>Profitability</dt><dd class="note">${esc(m.profitability || 'not established')}</dd>
         <dt>Checks run</dt><dd class="note">${Object.entries(ist).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join('<br>') || 'not recorded'}</dd>
-        <dt>Record</dt><dd class="note">${esc(b.record_id)}${s.state === 'reused' ? ' · nothing had changed since this build, so it was used as is' : ''}</dd></dl></details>`;
+        <dt>Record</dt><dd class="note">${esc(b.record_id)}${s.state === 'reused' && !s.kept_old ? ' · nothing had changed since this build, so it was used as is' : ''}</dd></dl></details>`;
     $('#beCsv').onclick = () => { const csv = [SL.join(',')].concat(b.L.map(l => l.join(','))).join('\n') + '\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = D.slate.id + '_FORGE_LINEUPS_' + b.record_id.slice(-8) + '.csv'; a.click(); };
     $('#beHand').onclick = () => emGo(0);
     $('#beNext').onclick = () => { const s2 = $('#beStep2'); s2.classList.add('hl'); s2.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => s2.classList.remove('hl'), 2500); };
