@@ -1,1 +1,1 @@
-{"request_id": "5e60bda1-7437-426a-a799-73b05e3e0fbc", "state": "checking inputs", "at_utc": "2026-12-27T06:11:15Z", "picked_up_utc": "2026-12-27T06:11:15Z"}
+{"request_id": "5e60bda1-7437-426a-a799-73b05e3e0fbc", "state": "finishing: validating and publishing", "at_utc": "2026-12-27T06:11:20Z", "result": "failed", "finished_utc": "2026-12-27T06:11:20Z"}
