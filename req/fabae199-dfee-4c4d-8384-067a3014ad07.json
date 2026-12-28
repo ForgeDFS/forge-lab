@@ -1,1 +1,1 @@
-{"request_id": "fabae199-dfee-4c4d-8384-067a3014ad07", "state": "building", "at_utc": "2026-12-28T00:57:05Z", "picked_up_utc": "2026-12-28T00:57:00Z", "build_started_utc": "2026-12-28T00:57:05Z"}
+{"request_id": "fabae199-dfee-4c4d-8384-067a3014ad07", "state": "finishing: validating and publishing", "at_utc": "2026-12-28T00:57:17Z", "result": "built", "finished_utc": "2026-12-28T00:57:17Z"}
