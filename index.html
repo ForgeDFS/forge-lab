@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="0e825767ffe5"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="a7d60a31e540"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -1368,9 +1368,10 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     $$('#msPick [data-ms]').forEach(b => b.onclick = () => msLoad(b.dataset.ms));
   }
   async function fdBuilds(d) {   // (2026-12-29) a signed-in person's copy of FORGE's FanDuel lineups: player ids in spot order (tools/forge_accounts.py fanduel_lineups)
-    if (!isFD(d.slate)) return null; await ACCT.ready; if (!ACCT.me) return null; const x = (((await acctLoad()) || {}).fanduel || {})[d.slate.id]; if (!x || !(x.lineups || []).length) return null;
+    if (!isFD(d.slate)) return null; await ACCT.ready; if (!ACCT.me) return null; const x = (((await acctLoad()) || {}).fanduel || {})[d.slate.id]; if (!x || !(x.lineups || []).length) return null; d.before = x.before || null;
     const R = d.slate.rules, by = {}; d.players.forEach(p => { by[(R.cpt && p.roster === 'CPT' ? 'C' : '') + p.id] = p; });
-    const L = x.lineups.map(l => l.map((i, k) => { const s = R.slots[k], p = by[(s === 'CPT' ? 'C' : '') + i]; return p && { slot: s, id: p.id, name: p.name, proj: p.proj, sal: p.sal }; })); return L.every(l => l.every(Boolean)) ? { 'FORGE v0': L } : null; }
+    const L = x.lineups.map(l => l.map((i, k) => { const s = R.slots[k], p = by[(s === 'CPT' ? 'C' : '') + i]; return p && { slot: s, id: p.id, name: p.name, proj: p.proj, sal: p.sal }; })); if (!L.every(l => l.every(Boolean))) return null;
+    const gone = new Set(d.before ? [] : d.players.filter(p => p.status === 'O').map(p => String(p.id))), K = L.filter(l => !l.some(x => gone.has(String(x.id)))); return K.length ? { 'FORGE v0': K } : null; }   // never a lineup with a player marked out
   async function msLoad(id) {
     msPicker(id); const tk = MSTK = {};
     try { const d = await getJSON(id), ob = await ownerBuilds(id) || await fdBuilds(d); if (tk !== MSTK) return; MSD = d; MSD.builds = ob || MSD.builds || {}; MSD.owner = !!ob; } catch (e) { if (tk !== MSTK) return; $('#msBody').innerHTML = '<p class="note">Could not load this slate.</p>'; return; }
@@ -1577,7 +1578,9 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   function msDown(L) { const R = MSD.slate.rules, csv = [R.labels || R.slots, ...L.map(fdRow)].map(r => r.map(csvCell).join(',')).join('\n') + '\n', a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `FORGE_${MSD.slate.id}.csv`; a.click(); }
   // ---------------------------------------------------------------- (2026-12-29, FORGE: "set up the same as DKs") Build & Enter for FanDuel: how many, entries file, download
   function fdEnter(body) {
-    const S = MSD.slate, R = S.rules, F = (MSD.builds || {})['FORGE v0'] || [], M = MSS.mine || [], src = MSS.src || (M.length ? 'mine' : 'forge'), A = src === 'mine' && M.length ? M : F, locked = new Date(S.kickoff_utc) <= new Date();
+    const S = MSD.slate, R = S.rules, F = (MSD.builds || {})['FORGE v0'] || [], M = MSS.mine || [], src = MSS.src || (M.length ? 'mine' : 'forge'), A = src === 'mine' && M.length ? M : F, begun = new Date(S.kickoff_utc) <= new Date();
+    // (2026-12-29, FORGE) later games: after the first tipoff the lineups keep everyone who has started; a refilled entries file changes only players of games still to come
+    const tp = x => Date.parse(String(x.start || '').replace(/(\d)([AP]M)$/, '$1 $2')), T0 = (MSD.players || []).map(tp).filter(Boolean), t1 = Math.min(...T0), later = begun && S.kind === 'nba_cl' && T0.some(t => +new Date(S.kickoff_utc) + t - t1 > Date.now()), late = later && !!MSD.before && src === 'forge', locked = begun && !late; MSS.fdLate = late;
     const n0 = MSS.fdN || +LS.get('forge_be_n') || 20, U = MSS.fdGo ? A.slice(0, Math.min(MSS.fdGo, A.length)) : [];
     const step = (n, t, h) => `<div class="appbox bestep"><h3 class="subh" style="margin-top:0"><span class="bestepn">${n}</span> ${t}</h3>${h}</div>`;
     const cnt = {}; U.forEach(l => l.forEach(x => { cnt[x.name] = (cnt[x.name] || 0) + 1; })); const top = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 8), stat = {}; (MSD.players || []).forEach(p => { stat[p.id] = p.status; });
@@ -1587,7 +1590,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
         ${!A.length ? (ACCT.me || OPW ? '<p class="note">No lineups for this slate yet. FORGE builds them once player lines are posted, or build your own on the Build tab.</p>' : '<p class="note">Sign in at the top of this page to get FORGE\'s lineups.</p>') : `
         ${M.length && F.length ? `<div class="seg" id="fdSrc" role="group" aria-label="Which lineups?" style="margin:0 0 14px"><button type="button" data-s="forge" aria-pressed="${src === 'forge'}">FORGE's lineups</button><button type="button" data-s="mine" aria-pressed="${src === 'mine'}">Mine from the Build tab</button></div>` : ''}
         <div class="begorow"><label for="fdN">How many lineups? <small>1 to ${A.length}</small></label><input id="fdN" type="number" inputmode="numeric" min="1" max="${A.length}" value="${Math.min(n0, A.length)}"><span class="bequick">${[1, 5, 20, 40, 150].filter(x => x <= A.length).map(x => `<button type="button" class="btn small" data-n="${x}">${x}</button>`).join('')}</span>
-        <button type="button" class="btn primary" id="fdGo"${locked ? ' disabled' : ''}>${src === 'mine' ? 'USE MY LINEUPS' : 'FORGE LINEUPS'}</button></div><p class="note">${locked ? 'This slate has locked. Choose another slate.' : 'Every lineup is different, and #1 is always the best.' + (src === 'mine' ? '' : ' FORGE builds them again at every update before the start.')}</p>`}
+        <button type="button" class="btn primary" id="fdGo"${locked ? ' disabled' : ''}>${src === 'mine' ? 'USE MY LINEUPS' : 'FORGE LINEUPS'}</button></div><p class="note">${late ? 'Games have started. These lineups keep everyone who is playing and change only players of later games. In step 2, choose a <b>newly downloaded</b> entries file. FanDuel takes changes now only in contests with late swap.' : later ? 'The first game has started. If your contest has late swap, an update for the later games comes here about 15 minutes before each tipoff.' : locked ? 'This slate has locked. Choose another slate.' : 'Every lineup is different, and #1 is always the best.' + (src === 'mine' ? '' : ' FORGE builds them again at every update before the start.')}</p>`}
         ${U.length ? `<div class="bemsg ok"><b>✓ ${U.length} lineup${U.length > 1 ? 's' : ''} ready</b>${src === 'mine' ? '' : ' · built ' + etTime(S.built_utc)}</div>${q.length ? `<div class="bemsg warn"><b>Questionable:</b> ${q.map(x => `${esc(x)} (in ${cnt[x]})`).join(', ')}. Come back after the last update before the start.</div>` : ''}
           <div class="actions"><button type="button" class="btn primary" id="fdCsv">Download lineups for FanDuel (CSV)</button><button type="button" class="btn" id="fdNext">Put them in my FanDuel entries file</button></div>
           <p class="note"><b>Most used:</b> ${top.map(([nm, c]) => `${esc(nm)} ${Math.round(100 * c / U.length)}%`).join(' · ')}</p>
@@ -1611,6 +1614,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const sid = String(MSD.slate.dg), ids = new Set(); rows.forEach(r => r.forEach(c => { const m = /^(\d+-\d+)(:|$)/.exec(String(c || '').trim()); if (m) ids.add(m[1]); }));
     const ent = rows.slice(1).filter(r => /^\d+$/.test(String(r[0] || '').trim())); if (!ent.length) return say('No entries found in that file.');
     if (![...ids].some(x => x.startsWith(sid + '-'))) return say('The players in that file belong to a different FanDuel slate.');
+    if (MSS.fdLate) return fdSwap(ent, H, at, n, ids);
     const per = {}, k = {}, miss = [], cash = r => /double up|50\/50|50-50|head ?to ?head|h2h/i.test(r[cn] || ''); ent.forEach(r => per[r[ck]] = (per[r[ck]] || 0) + 1); const need = Math.max(...ent.map(r => cash(r) ? 1 : per[r[ck]]));
     const T = Object.keys(per).map(c => { const r = ent.find(x => x[ck] === c); return `<tr><td>${esc(cn >= 0 ? r[cn] : c)}</td><td class="n">${per[c]}</td><td>${per[c] === 1 ? 'your best lineup' : cash(r) ? 'your best lineup in each entry' : Math.min(per[c], L.length || per[c]) + ' different lineups'}</td></tr>`; }).join(''), tbl = `<div class="tbl-wrap"><table><thead><tr><th>Contest</th><th class="n">Entries</th><th>Gets</th></tr></thead><tbody>${T}</tbody></table></div>`;
     if (!L.length) { out.innerHTML = tbl + '<div class="bemsg bad">Choose your lineups in step 1 first. Your file is remembered.</div>'; return; }
@@ -1619,6 +1623,14 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     if (miss.length) return say('Not filled: these players are not in your file: ' + esc([...new Set(miss)].slice(0, 6).join(', ')));
     const url = URL.createObjectURL(new Blob([[H.slice(0, at + n), ...done].map(r => r.map(csvCell).join(',')).join('\n') + '\n'], { type: 'text/csv' }));
     out.innerHTML = tbl + `<div class="bemsg ok"><b>✓ ${done.length} entries filled</b> and checked against the player IDs in your file.${left ? ` ${left} left as they are: there are only ${L.length} different lineups.` : ''}<br><a class="btn primary" href="${url}" download="FanDuel_entries_${esc(MSD.slate.id)}.csv">Download for FanDuel</a></div>`;
+  }
+  function fdSwap(ent, H, at, n, ids) {   // each entry gets the newest version of the lineup it holds; an entry FORGE does not recognise stays as it is
+    const F = (MSD.builds || {})['FORGE v0'] || [], by = {}, out = $('#msDkOut'); F.forEach((l, i) => [...((MSD.before || [])[i] || []), l.map(x => String(x.id)).sort().join('|')].forEach(k => { by[k] = i; }));
+    let ch = 0, no = 0; const done = ent.map(r => { const cur = r.slice(at, at + n).map(c => (/^(\d+-\d+)/.exec(String(c || '').trim()) || [])[1] || ''), i = by[[...cur].sort().join('|')], row = r.slice(0, at + n); if (i === undefined) { no++; return row; }
+      const l = F[i]; if (l.some(x => !ids.has(String(x.id)))) { no++; return row; } if (l.some(x => !cur.includes(String(x.id)))) ch++; else return row; return [...r.slice(0, at), ...fdRow(l)]; });
+    if (!ch) { out.innerHTML = `<div class="bemsg ${no ? 'warn' : 'ok'}">${no ? `${no} of ${ent.length} entries do not hold a FORGE lineup of today, so they stay as they are. ` : ''}Nothing to change${no ? ' in the others' : ': your entries are up to date'}.</div>`; return; }
+    const url = URL.createObjectURL(new Blob([[H.slice(0, at + n), ...done].map(r => r.map(csvCell).join(',')).join('\n') + '\n'], { type: 'text/csv' }));
+    out.innerHTML = `<div class="bemsg ok"><b>✓ ${ch} of ${ent.length} entries changed</b>, only players whose games have not started.${no ? ` ${no} do not hold a FORGE lineup of today and stay as they are.` : ''}<br><a class="btn primary" href="${url}" download="FanDuel_entries_${esc(MSD.slate.id)}_later_games.csv">Download for FanDuel</a></div>`;
   }
   function msFill(text, L) {
     const rows = csvParse(text), out = $('#msDkOut'), say = (m, bad) => out.innerHTML = `<div class="${bad ? 'err' : 'ok'}">${m}</div>`;
