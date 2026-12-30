@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="338508db379b"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="41c04e83ddea"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -522,6 +522,8 @@ footer .ico { color: var(--ink-3); }
 
 /* show / hide by sport, game type and owner (behaviour; keep) */
 body.ms #slatePicker, body.ms .plate:not(.msplate), body.ms .panel, body.ms .tab[data-p="past"] { display: none !important; } body.ms[data-tab]:not([data-tab="slate"]) .mspick { display: none !important; } body.ms[data-tab="slate"] .msplate .chg { display: none !important; } body:not(.ms) #msBox { display: none !important; }
+/* (2026-12-30, FORGE: "lets not have any mention of the other site on each sub tab") Build & Enter shows one site only: everything of the DraftKings page is off on the FanDuel side, also while loading; the footer names the site chosen */
+body[data-tab="enter"][data-site="FD"] :is(.panel, .plate:not(.msplate), #slatePicker, #earlyBox, #histBanner), body[data-tab="enter"][data-site="FD"] :is(.aff-dk, .aff-or), body[data-tab="enter"][data-site="DK"] :is(.aff-fd, .aff-or) { display: none !important; } body[data-tab="enter"][data-site="FD"] #msBox { display: block !important; } body.fd #statusText, body:not(.fd) #statusFd { display: none; }
 #siteSel { display: none; align-items: center; gap: 10px; margin: 12px 0; font-weight: 600; } body[data-tab="enter"] #siteSel { display: flex; } #siteSel .seg button { min-height: 40px; padding: 8px 18px; font-size: 15px; }
 body.ms.fd[data-tab="enter"] .mspick { display: block !important; } body.fd .msplate .chg { display: none !important; } #fdNav { margin: 4px 0 14px; overflow-x: auto; } #fdNav[hidden] { display: none; }
 body.nba .cl-only, body.nba .sd-only, body.nba .nfl-only, body.nba #rpBanner, body:not(.nba) .nba-only { display: none !important; }
@@ -637,7 +639,7 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
     <nav class="sports" id="sportPicker" aria-label="Sport"><button type="button" data-sport="NBA" aria-pressed="false">NBA</button><button type="button" data-sport="NFL" aria-pressed="true">NFL</button><button type="button" data-sport="NHL" aria-pressed="false">NHL</button><button type="button" data-sport="CFB" aria-pressed="false">CFB</button><button type="button" data-sport="CBB" aria-pressed="false">CBB</button><button type="button" data-sport="PGA" aria-pressed="false">PGA</button><button type="button" data-sport="MMA" aria-pressed="false">MMA</button></nav>
     <span class="spacer"></span>
     <span class="stamp" id="stamp"></span>
-    <span id="statusPill" class="pill"><span class="dot"></span><span id="statusText">Loading</span></span>
+    <span id="statusPill" class="pill"><span class="dot"></span><span id="statusText">Loading</span><span id="statusFd"></span></span>
     <button type="button" class="iconbtn" id="refreshBtn" title="Load the newest FORGE site and data" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
   </header>
   <nav class="tabs" role="tablist" aria-label="Sections">
@@ -1105,7 +1107,7 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
     <div class="em-nav"><button type="button" class="btn" id="emPrev">‹ Back</button><button type="button" class="btn primary" id="emNext">Entered · Next ›</button></div>
     <p class="em-tip">Tap a player when you've picked him in DraftKings. Long-press a name to copy it for DraftKings' search.</p>
   </div>
-  <footer id="foot"><span>FORGE · private research site for invited players</span><span>Not affiliated with DraftKings or FanDuel</span><span>Play within your means · 21+ · 1-800-GAMBLER</span><button type="button" class="linkbtn" id="ownerLink">Owner sign-in</button></footer>
+  <footer id="foot"><span>FORGE · private research site for invited players</span><span>Not affiliated with <span class="aff-dk">DraftKings</span><span class="aff-or"> or </span><span class="aff-fd">FanDuel</span></span><span>Play within your means · 21+ · 1-800-GAMBLER</span><button type="button" class="linkbtn" id="ownerLink">Owner sign-in</button></footer>
 </div>
 
 <script>
@@ -1129,7 +1131,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
 
   // (2026-12-29, FORGE: "just let me choose between DKS or FD when I go to build and enter, on that tab") the site is a choice on Build & Enter, not a sport; every other tab stays DraftKings
   let SITE = LS.get('forge_site') === 'FD' ? 'FD' : 'DK'; if (LS.get('forge_sport') === 'FANDUEL') LS.set('forge_sport', 'NBA');
-  function siteUI() { $$('#siteSel [data-site]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.site === SITE))); }
+  function siteUI() { document.body.dataset.site = SITE; $$('#siteSel [data-site]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.site === SITE))); }
   $$('#siteSel [data-site]').forEach(b => b.onclick = () => { if (b.dataset.site === SITE) return; SITE = b.dataset.site; LS.set('forge_site', SITE); siteUI(); show('enter'); }); siteUI();
   function fdOpen() { document.body.classList.add('ms', 'fd'); const a = $('#acctBox'); if (a) $('#fdAcct').append(a); renderAcct(); msShow('FANDUEL'); }
   function fdClose() { document.body.classList.remove('fd'); if (!MS_SPORTS.includes(SPORT)) document.body.classList.remove('ms'); const a = $('#acctBox'); if (a) $('#dkBanner').after(a); MSD = null; MSTK = null; $('#fdNav').hidden = true; fdBox(); }
@@ -1158,11 +1160,12 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   $$('.tab[data-p]').forEach(t => t.addEventListener('click', () => { show(t.dataset.p); toTop(); }));
   document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { show(g.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
 
-  const fail = e => { $('#statusText').textContent = 'No slate data'; $('#ptable tbody').innerHTML = '<tr><td colspan="8">The slate data could not be loaded (' + e.message + ').</td></tr>'; };
+  const fail = e => { $('#statusText').textContent = 'No slate data'; if (!IDX.length) $('#msBody').textContent = 'The slate data could not be loaded (' + e.message + ').'; $('#ptable tbody').innerHTML = '<tr><td colspan="8">The slate data could not be loaded (' + e.message + ').</td></tr>'; };
   // Data: public site = AES-GCM files encrypted with a key derived from the friends' password (PBKDF2-SHA256, one salt per publish);
   // claude.ai artifact copy = plain files. data/index(.enc).json lists the slates; data/<id>(.enc).json holds one slate.
   const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const keys = {}; let PWK = null, ENC = false, IDX = [], CUR = null;
+  if (SITE === 'FD' && LS.get('forge_tab') === 'enter') show('enter');   // reopened on the FanDuel side: that side from the first moment, not after the DraftKings slate has loaded
   async function keyFor(enc) {
     if (!keys[enc.salt]) { if (!PWK) throw new Error('site password not entered yet');
       keys[enc.salt] = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256' }, PWK, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); }
@@ -1376,7 +1379,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     msPicker(id); const tk = MSTK = {};
     try { const d = await getJSON(id), ob = await ownerBuilds(id) || await fdBuilds(d); if (tk !== MSTK) return; MSD = d; MSD.builds = ob || MSD.builds || {}; MSD.owner = !!ob; } catch (e) { if (tk !== MSTK) return; $('#msBody').innerHTML = '<p class="note">Could not load this slate.</p>'; return; }
     LS.set('forge_ms_' + (isFD(MSD.slate) ? 'FANDUEL' : '') + MSD.slate.sport, id); { const st = $('#stamp'); if (st && MSD.slate.built_utc) st.textContent = 'Updated ' + new Date(MSD.slate.built_utc.replace(' UTC', 'Z').replace(' ', 'T')).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' ET'; }
-    { const sp = $('#statusText'); if (sp) sp.textContent = (isFD(MSD.slate) ? 'FanDuel ' : '') + MSD.slate.sport + ' · UNTESTED'; }
+    { const f = isFD(MSD.slate), sp = $(f ? '#statusFd' : '#statusText'); if (sp) sp.textContent = (f ? 'FanDuel ' : '') + MSD.slate.sport + ' · UNTESTED'; }
     const S = MSD.slate, P = MSD.players || [], R = S.rules || {}, kind = msKind(S), noModel = /^No FORGE model/.test(S.model || '');
     const t0 = S.kickoff_utc ? new Date(S.kickoff_utc) : null, day = t0 ? t0.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase() : '';
     const g = msGames(S), ind = S.sport === 'PGA' || S.sport === 'MMA', nG = new Set(P.map(p => p.game)).size;
@@ -1535,6 +1538,12 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       try { const g = await glpk(); MSS.mine = await msBuild(g, P, R, { n: +$('#msN').value || 20, uniq: +$('#msU').value || 2, xp: +$('#msX').value || 100, q: msQ, out: MSS.out, lock: MSS.lock, cpt: MSS.cpt }, st); show(); }
       catch (e) { st.className = 'status err'; st.textContent = 'Build failed: ' + e.message; } };
   }
+  function msFlex(pick, slots, P, el) {   // (2026-12-30, FORGE) lineup first, then spots: the latest starts take the spots that fit the most players (UTIL, FLEX ...). Same players, so same points and salary
+    const ty = [...new Set(slots)], t = x => Date.parse(String(x.p.start || '').replace(/(\d)([AP]M)$/, '$1 $2')); if (ty.length < 2 || pick.length !== slots.length || slots.some(s => s === 'CPT' || s === 'MVP' || /^T\d+$/.test(s)) || pick.some(x => !t(x)) || new Set(pick.map(t)).size < 2) return;
+    const w = {}; ty.forEach(s => w[s] = P.filter(p => el(p, s)).length); const at = slots.map((s, k) => k).sort((a, b) => w[slots[b]] - w[slots[a]] || a - b), left = pick.slice().sort((a, b) => t(b) - t(a)), got = [];
+    const go = j => { if (j === at.length) return true; for (let q = 0; q < left.length; q++) { const x = left[q]; if (!x || !el(x.p, slots[at[j]])) continue; left[q] = null; got[at[j]] = x; if (go(j + 1)) return true; left[q] = x; } return false; };
+    if (go(0)) got.forEach((x, k) => { pick[k] = { ...x, s: slots[k] }; });
+  }
   async function msBuild(g, P0, R, o, st) {
     const slots = R.slots || [], cap = R.cap || 0, mult = R.cpt_mult || 1.5, isTi = slots.length && slots.every(s => /^T\d+$/.test(s));
     const P = P0.map((p, i) => ({ ...p, i, q: o.q ? o.q(p) : (p.proj != null ? p.proj : (o.alt ? p.alt : null)) })).filter(p => p.q != null && !(o.out && o.out.has(p.name)) && !/^(O|OUT|IR|WD)$/i.test(String(p.status || '')));
@@ -1563,6 +1572,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       if (!r || !r.result || (r.result.status !== g.GLP_OPT && r.result.status !== g.GLP_FEAS)) break;
       const chosen = V.filter(x => r.result.vars[x.v] > 0.5), pick = [];   // back to DraftKings' slot order
       slots.forEach(s => { const j = chosen.findIndex(x => x.s === s && !pick.includes(x)); if (j >= 0) pick.push(chosen[j]); });
+      msFlex(pick, slots, P, el);
       // independent DK legality check: every slot once, a person once, salary cap, eligibility
       const ok = pick.length === slots.length && new Set(pick.map(x => x.p.name)).size === pick.length && (!cap || pick.reduce((t, x) => t + x.p.sal, 0) <= cap) && pick.every(x => el(x.p, x.s))
         && (!R.max_team || teams.every(t => pick.filter(x => x.p.team === t).length <= R.max_team)) && (!R.min_teams || new Set(pick.map(x => x.p.team)).size >= R.min_teams) && (!R.max_per_game || games.every(t => pick.filter(x => x.p.game === t).length <= R.max_per_game));
@@ -1608,7 +1618,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   // FanDuel entries file: entry_id, contest_id, contest name and fee, then the roster spots; the players table sits to the right. Only the roster spots are changed.
   function fdFill(text, L, avail) {
     const rows = csvParse(text.replace(/^\uFEFF/, '')), out = $('#msDkOut'), say = m => out.innerHTML = `<div class="err">${m}</div>`, H = (rows[0] || []).map(x => String(x).trim()), lab = (MSD.slate.rules.labels || MSD.slate.rules.slots), n = lab.length, norm = x => String(x).replace(/[^a-z0-9/]/gi, '').toUpperCase();
-    if (!/^entry.?id$/i.test(H[0] || '')) return say(/^Entry ID$/.test(H[0] || '') ? 'That is a DraftKings file.' : 'That is not a FanDuel entries file (its first column is entry_id). To enter new lineups use the download in step 1.');
+    if (!/^entry.?id$/i.test(H[0] || '')) return say('That is not a FanDuel entries file (its first column is entry_id). To enter new lineups use the download in step 1.');
     const at = H.findIndex((_, i) => i > 0 && lab.every((x, k) => norm(H[i + k] || '') === norm(x))), cc = H.findIndex(x => /^contest.?id$/i.test(x)), cn = H.findIndex(x => /^contest.?name$/i.test(x)), ck = cc >= 0 ? cc : cn;
     if (at < 0 || ck < 0) return say(`The roster spots in that file are not this slate's (${esc(msHeads(MSD.slate.rules).join(', '))}). Different slate or format?`);
     const sid = String(MSD.slate.dg), ids = new Set(); rows.forEach(r => r.forEach(c => { const m = /^(\d+-\d+)(:|$)/.exec(String(c || '').trim()); if (m) ids.add(m[1]); }));
@@ -3648,7 +3658,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       if (/standings/i.test(nm) || /\.zip$/i.test(nm)) { show('record'); await sendStandings(nm || 'contest-standings.zip', buf); return; }   // 2026-10-22: standings -> FORGE's inbox
       const text = new TextDecoder().decode(buf); if (!text.trim()) return;
       const id = slateForFile(text); if (id && id !== CUR) await loadSlate(id);   // (2026-12-10) a shared entries file goes to Build & Enter step 2 (checked in the browser, sent only on Send)
-      show('enter'); precheck(text, nm || 'DKEntries.csv'); $('#beStep2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (SITE === 'FD') { SITE = 'DK'; LS.set('forge_site', SITE); siteUI(); } show('enter'); precheck(text, nm || 'DKEntries.csv'); $('#beStep2').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {}
   }
 
@@ -4013,7 +4023,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     if (SD) { const [a, h] = (s.game_list || [''])[0].split('@'); $('#tAway').textContent = a; $('#tAt').textContent = '@'; $('#tHome').textContent = h; }
     else { $('#tAway').textContent = TI ? s.sport + ' Tiers' : 'NBA'; $('#tAt').textContent = '·'; $('#tHome').textContent = s.games + ' games'; }
     $('#kick').textContent = 'First game ' + new Date(s.kickoff_utc).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' · data updated ' + builtET(s.built_utc) + (s.status_checked_utc ? ' · injuries checked ' + builtET(s.status_checked_utc) : '') + (s.stale ? ' · ⚠ ' + s.stale : ''); showFinal(s, P || []);
-    $('#fresh').textContent = s.odds_file ? 'FanDuel props snapshot ' + s.odds_file.replace('.json', '') : '';
+    $('#fresh').textContent = s.odds_file ? 'Player lines read ' + s.odds_file.replace('.json', '') : '';
     $('#mSpread').textContent = Object.keys(data.game_lines || {}).length + '/' + s.games; $('#lSpread').textContent = 'Games with lines';
     $('#mTotal').textContent = P.filter(p => p.proj != null).length; $('#lTotal').textContent = 'Projected players'; $('#mWeek').textContent = '—';
     $('#statusPill').className = 'pill hot'; $('#statusText').textContent = (meta.status === 'live') ? 'Locked' : (TI ? s.sport + ' Tiers · unproven' : 'NBA · unproven'); if (TI) $('#fresh').textContent = s.model || '';
