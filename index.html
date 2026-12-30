@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="a7d60a31e540"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="338508db379b"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -1624,13 +1624,24 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const url = URL.createObjectURL(new Blob([[H.slice(0, at + n), ...done].map(r => r.map(csvCell).join(',')).join('\n') + '\n'], { type: 'text/csv' }));
     out.innerHTML = tbl + `<div class="bemsg ok"><b>✓ ${done.length} entries filled</b> and checked against the player IDs in your file.${left ? ` ${left} left as they are: there are only ${L.length} different lineups.` : ''}<br><a class="btn primary" href="${url}" download="FanDuel_entries_${esc(MSD.slate.id)}.csv">Download for FanDuel</a></div>`;
   }
-  function fdSwap(ent, H, at, n, ids) {   // each entry gets the newest version of the lineup it holds; an entry FORGE does not recognise stays as it is
-    const F = (MSD.builds || {})['FORGE v0'] || [], by = {}, out = $('#msDkOut'); F.forEach((l, i) => [...((MSD.before || [])[i] || []), l.map(x => String(x.id)).sort().join('|')].forEach(k => { by[k] = i; }));
-    let ch = 0, no = 0; const done = ent.map(r => { const cur = r.slice(at, at + n).map(c => (/^(\d+-\d+)/.exec(String(c || '').trim()) || [])[1] || ''), i = by[[...cur].sort().join('|')], row = r.slice(0, at + n); if (i === undefined) { no++; return row; }
-      const l = F[i]; if (l.some(x => !ids.has(String(x.id)))) { no++; return row; } if (l.some(x => !cur.includes(String(x.id)))) ch++; else return row; return [...r.slice(0, at), ...fdRow(l)]; });
-    if (!ch) { out.innerHTML = `<div class="bemsg ${no ? 'warn' : 'ok'}">${no ? `${no} of ${ent.length} entries do not hold a FORGE lineup of today, so they stay as they are. ` : ''}Nothing to change${no ? ' in the others' : ': your entries are up to date'}.</div>`; return; }
-    const url = URL.createObjectURL(new Blob([[H.slice(0, at + n), ...done].map(r => r.map(csvCell).join(',')).join('\n') + '\n'], { type: 'text/csv' }));
-    out.innerHTML = `<div class="bemsg ok"><b>✓ ${ch} of ${ent.length} entries changed</b>, only players whose games have not started.${no ? ` ${no} do not hold a FORGE lineup of today and stay as they are.` : ''}<br><a class="btn primary" href="${url}" download="FanDuel_entries_${esc(MSD.slate.id)}_later_games.csv">Download for FanDuel</a></div>`;
+  function fdSwap(ent, H, at, n, ids) {   // after the first tipoff: each entry gets the newest version of the lineup it holds. Everyone who has started stays, in the same spot; no two entries of a contest become the same
+    const F = (MSD.builds || {})['FORGE v0'] || [], R = MSD.slate.rules, P = {}, out = $('#msDkOut'), cc = H.findIndex(x => /^contest.?id$/i.test(x)), key = l => l.map(String).sort().join('|'), by = {}, tp = x => Date.parse(String(x.start || '').replace(/(\d)([AP]M)$/, '$1 $2'));
+    (MSD.players || []).forEach(p => { P[p.id] = p; }); const t1 = Math.min(...Object.values(P).map(tp).filter(Boolean)), at0 = p => +new Date(MSD.slate.kickoff_utc) + tp(p) - t1, on = i => !P[i] || !(at0(P[i]) > Date.now()), flex = k => R.slots.filter(z => z === R.slots[k]).length && { UTIL: 3, GF: 2, FC: 1 }[R.slots[k]] || 0;
+    const L = F.map(l => l.map(x => String(x.id))), begun = l => key(l.filter(on)), grp = {}; L.forEach((l, i) => { [...((MSD.before || [])[i] || []), key(l)].forEach(k => { by[k] = i; }); if (l.every(x => ids.has(x))) (grp[begun(l)] = grp[begun(l)] || []).push(i); });
+    const E = ent.map(r => { const cur = r.slice(at, at + n).map(c => (/^(\d+-\d+)/.exec(String(c || '').trim()) || [])[1] || ''); return { r, cur, k: key(cur), c: r[cc], can: cur.every(x => P[x]) ? grp[begun(cur)] || [] : [] }; }), used = {}, U = c => used[c] = used[c] || new Set();
+    const seat = (cur, l) => {   // started players keep their spots, the rest: latest starts in the most flexible spots; FORGE's own order when it fits, so the next update fits too
+      if (l.every((x, k) => on(x) || on(cur[k]) ? x === cur[k] : true)) return l;
+      const row = cur.map(x => on(x) ? x : ''), open = row.map((x, k) => x ? -1 : k).filter(k => k >= 0).sort((a, b) => flex(b) - flex(a)), left = l.filter(x => !row.includes(x)).sort((a, b) => at0(P[b]) - at0(P[a]));
+      const go = j => { if (j === open.length) return true; for (let q = 0; q < left.length; q++) { const x = left[q]; if (!x || !P[x].roster.split('/').includes(R.slots[open[j]])) continue; left[q] = ''; row[open[j]] = x; if (go(j + 1)) return true; left[q] = x; row[open[j]] = ''; } return false; };
+      return left.length === open.length && go(0) ? row : null; };
+    const take = (e, i) => { const k = key(L[i]); if (U(e.c).has(k)) return false; const w = k === e.k ? e.cur : seat(e.cur, L[i]); if (!w) return false; e.new = w; U(e.c).add(k); return true; };
+    E.filter(e => !e.can.length).forEach(e => { e.new = e.cur; e.no = 1; U(e.c).add(e.k); });
+    E.filter(e => !e.new && e.can.includes(by[e.k])).forEach(e => take(e, by[e.k]));
+    E.filter(e => !e.new).forEach(e => { if (!e.can.some(i => take(e, i))) { e.new = e.cur; e.no = 1; U(e.c).add(e.k); } });
+    const ch = E.filter(e => key(e.new) !== e.k).length, no = E.filter(e => e.no).length, bad = E.filter(e => e.new.some(x => P[x] && !on(x) && P[x].status === 'O')).length, note = (no ? ` ${no} have no FORGE update that keeps their started players, so they stay as they are.` : '') + (bad ? ` <b>${bad} still hold a player who is out:</b> change those on FanDuel.` : '');
+    if (!ch) { out.innerHTML = `<div class="bemsg ${note ? 'warn' : 'ok'}">Nothing to change.${note || ' Your entries are up to date.'}</div>`; return; }
+    const done = E.map(e => key(e.new) === e.k ? e.r.slice(0, at + n) : [...e.r.slice(0, at), ...e.new.map(x => `${x}:${P[x].name}`)]), url = URL.createObjectURL(new Blob([[H.slice(0, at + n), ...done].map(r => r.map(csvCell).join(',')).join('\n') + '\n'], { type: 'text/csv' }));
+    out.innerHTML = `<div class="bemsg ok"><b>✓ ${ch} of ${ent.length} entries changed</b>, only players whose games have not started.${note}<br><a class="btn primary" href="${url}" download="FanDuel_entries_${esc(MSD.slate.id)}_later_games.csv">Download for FanDuel</a></div>`;
   }
   function msFill(text, L) {
     const rows = csvParse(text), out = $('#msDkOut'), say = (m, bad) => out.innerHTML = `<div class="${bad ? 'err' : 'ok'}">${m}</div>`;
