@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="41c04e83ddea"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="19ca8e511a36"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -1596,7 +1596,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const cnt = {}; U.forEach(l => l.forEach(x => { cnt[x.name] = (cnt[x.name] || 0) + 1; })); const top = Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 8), stat = {}; (MSD.players || []).forEach(p => { stat[p.id] = p.status; });
     const q = Object.keys(cnt).filter(nm => (MSD.players || []).some(p => p.name === nm && /^Q$/i.test(p.status || '')));
     body.innerHTML = `<div class="be" id="fdBE">
-      ${step(1, 'Build', `<p class="beslate"><b>FanDuel ${esc(S.sport)} ${esc(S.title || '')}</b> · ${esc(msGames(S))} · ${locked ? 'locked' : 'locks'} ${S.start_known === false ? 'time not known yet' : etTime(S.kickoff_utc)}</p>
+      ${step(1, 'Build', `<p class="beslate"><b>FanDuel ${esc(S.sport)} ${esc(S.title || '')}</b> · ${esc(msGames(S))} · ${locked ? 'locked' : 'locks'} ${S.start_known === false ? 'time not known yet' : etTime(S.kickoff_utc)}</p><div id="fdFinal" role="status"></div>
         ${!A.length ? (ACCT.me || OPW ? '<p class="note">No lineups for this slate yet. FORGE builds them once player lines are posted, or build your own on the Build tab.</p>' : '<p class="note">Sign in at the top of this page to get FORGE\'s lineups.</p>') : `
         ${M.length && F.length ? `<div class="seg" id="fdSrc" role="group" aria-label="Which lineups?" style="margin:0 0 14px"><button type="button" data-s="forge" aria-pressed="${src === 'forge'}">FORGE's lineups</button><button type="button" data-s="mine" aria-pressed="${src === 'mine'}">Mine from the Build tab</button></div>` : ''}
         <div class="begorow"><label for="fdN">How many lineups? <small>1 to ${A.length}</small></label><input id="fdN" type="number" inputmode="numeric" min="1" max="${A.length}" value="${Math.min(n0, A.length)}"><span class="bequick">${[1, 5, 20, 40, 150].filter(x => x <= A.length).map(x => `<button type="button" class="btn small" data-n="${x}">${x}</button>`).join('')}</span>
@@ -1613,8 +1613,25 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       if (src === 'forge') try { const d = await getJSON(id), b = await ownerBuilds(id) || await fdBuilds(d); if (b && MSD.slate.id === id) { MSD = Object.assign(d, { builds: b, owner: true }); } } catch (e) { /* the set on this page stays */ }
       if (MSD.slate.id !== id || MSS.tab !== 'dk') return; const A2 = src === 'mine' ? A : (MSD.builds || {})['FORGE v0'] || []; MSS.fdN = MSS.fdGo = Math.max(1, Math.min(A2.length, Math.round(+n) || 1)); LS.set('forge_be_n', MSS.fdN); fdEnter(body); if (MSS.fdFile) fdFill(MSS.fdFile, A2.slice(0, MSS.fdGo), A2.length); }); $$('#fdBE .bequick [data-n]').forEach(b => b.onclick = () => { $('#fdN').value = b.dataset.n; }); $$('#fdSrc button').forEach(b => b.onclick = () => { MSS.src = b.dataset.s; MSS.fdGo = null; fdEnter(body); });
     on('#fdCsv', () => msDown(U)); on('#fdNext', () => $('#fdStep2').scrollIntoView({ behavior: 'smooth', block: 'start' }));
-    MSS.fdUse = go; const f = $('#msDkFile'); f.onchange = async () => { MSS.fdFile = await f.files[0].text(); f.value = ''; fdFill(MSS.fdFile, U, A.length); };
+    fdFinal(); MSS.fdUse = go; const f = $('#msDkFile'); f.onchange = async () => { MSS.fdFile = await f.files[0].text(); f.value = ''; fdFill(MSS.fdFile, U, A.length); };
   }
+  // (2026-12-30, FORGE: "add the check mark for the final update") FanDuel NBA: is the last update before the next tipoff in? tools/fd_last.sh builds 16 min before every tip and again 12 min before (backup), so the
+  // slate's own build time answers it (site/final_checks.json is the check about 30 min before, too early here). FanDuel NFL: that check is the last one. Looks again every 30 s; the page is never redrawn.
+  let FDFT = null;
+  function fdFinalText(S, P, built, now, chk) {   // -> [state, html]; times in UTC ms
+    const k0 = +new Date(S.kickoff_utc), et = x => new Date(x).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }), nba = S.sport === 'NBA'; if (!['NBA', 'NFL'].includes(S.sport) || S.start_known === false) return ['', ''];
+    const T = P.map(p => Date.parse(String(p.start || '').replace(/(\d)([AP]M)$/, '$1 $2'))).filter(Boolean), t1 = Math.min(...T), next = [...new Set([k0, ...(S.kind === 'nba_cl' ? T.map(t => k0 + t - t1) : [])])].sort((a, b) => a - b).find(x => x > now); if (!next || next - now > 24 * 36e5) return ['', ''];
+    const m = x => next - x * 6e4, g = `the ${et(next)} ${nba ? 'tipoff' : 'kickoff'}`, press = `Press <b>FORGE LINEUPS</b> to get it.`;
+    if (!nba) { const f = (chk || {})['nfl|' + new Date(next).toISOString().replace('.000Z', 'Z')]; return f ? ['ok', `<b>✓ Final update for ${g} is in</b> (${et(f.done_utc)}). ${press}`] : ['', `<b>Waiting for the final update</b> for ${g}. It usually comes ${et(m(30))} to ${et(m(25))}. Build again when the ✓ shows here.`]; }
+    if (built >= m(12.5) || (built >= m(17) && now >= m(8))) return ['ok', `<b>✓ Final update for ${g} is in</b> (${et(built)}). ${press} Nothing newer is planned before that game.`];
+    if (built >= m(17)) return ['ok', `<b>✓ The update for ${g} is in</b> (${et(built)}). ${press} One last backup update is due about ${et(m(11))}.`];
+    if (now >= m(8)) return ['warn', `<b>The final update for ${g} has not arrived.</b> The newest lineups are from ${et(built)}: use those and check late injury news.`];
+    return ['', `<b>Waiting for the final update</b> for ${g}. It comes about ${et(m(15))}. Build again when the ✓ shows here.`]; }
+  async function fdFinal() {
+    clearTimeout(FDFT); const S = MSD && MSD.slate; if (!$('#fdFinal') || !isFD(S)) return; const ms = u => +new Date(String(u).replace(' UTC', 'Z').replace(' ', 'T')), P = MSD.players || [];
+    const put = (b, c) => { const el = $('#fdFinal'); if (!el || !MSD || MSD.slate.id !== S.id) return; const [k, h] = fdFinalText(S, P, b, Date.now(), c); el.innerHTML = h ? `<div class="bemsg ${k}">${h}</div>` : ''; };
+    put(ms(S.built_utc), FINALC); FDFT = setTimeout(fdFinal, 30e3); if (document.hidden) return;
+    try { const n = await getJSON(S.id), c = S.sport === 'NFL' ? (FINALC = await getJSON('final_checks')) : null; put(ms(n.slate.built_utc), c); } catch (e) { /* what the page already knows stays */ } }
   // FanDuel entries file: entry_id, contest_id, contest name and fee, then the roster spots; the players table sits to the right. Only the roster spots are changed.
   function fdFill(text, L, avail) {
     const rows = csvParse(text.replace(/^\uFEFF/, '')), out = $('#msDkOut'), say = m => out.innerHTML = `<div class="err">${m}</div>`, H = (rows[0] || []).map(x => String(x).trim()), lab = (MSD.slate.rules.labels || MSD.slate.rules.slots), n = lab.length, norm = x => String(x).replace(/[^a-z0-9/]/gi, '').toUpperCase();
