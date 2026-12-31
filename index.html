@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="19ca8e511a36"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="1378099d4674"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -1387,7 +1387,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const proj = P.filter(p => p.proj != null && !(R.cpt && p.roster === 'CPT')).length, tot = P.filter(p => !(R.cpt && p.roster === 'CPT')).length;
     const gl = new Set(P.filter(p => p.proj != null && !/^(DK|FanDuel) average/.test(p.source || '')).map(p => p.game)).size;
     const lt = d => new Date(String(d).replace(' UTC', 'Z').replace(' ', 'T')).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-    const short = isFD(S) && !noModel ? 'Projections: FORGE numbers with FanDuel scoring (untested on FanDuel)' : noModel ? 'Projections: ' + msSite() + ' season averages (no FORGE model for this sport yet)' : S.sport === 'PGA' ? 'Projections: FORGE PGA v0 from golf betting markets (untested)' : S.sport === 'MMA' ? 'Projections: FORGE MMA v0 from fight odds (untested)' : 'Projections: FORGE v0 from betting-market player lines (untested)';
+    const short = isFD(S) && !noModel ? 'Projections: FORGE numbers with FanDuel scoring (untested on FanDuel)' : noModel ? 'Projections: ' + msSite() + ' season averages (no FORGE model for this sport yet)' : S.sport === 'PGA' ? (/^FORGE golfer/.test(S.model || '') ? 'Projections: FORGE golfer ratings (ahead of season averages on past tournaments, no live result yet)' : 'Projections: FORGE PGA v0 from golf betting markets (untested)') : S.sport === 'MMA' ? 'Projections: FORGE MMA v0 from fight odds (untested)' : S.sport === 'CFB' && /^FORGE's college/.test(S.model || '') ? 'Projections: FORGE college football model (ahead of the old numbers on past slates, no live result yet)' : S.sport === 'CBB' ? 'Projections: FORGE college basketball model (ahead of season averages on past slates, no live result yet)' : 'Projections: FORGE v0 from betting-market player lines (untested)';
     $('#msHead').innerHTML = `<section class="plate msplate" aria-label="Slate"><div><div class="eyebrow">${esc(day)} · ${msSite().toUpperCase()} ${esc(S.sport)} ${esc((S.title || kind).toUpperCase())}</div>
       <h1 class="matchup">${title.includes(' @ ') ? title.split(' @ ').map(t => `<span class="team">${esc(t)}</span>`).join('<span class="at">@</span>') : `<span class="team">${esc(ind ? (S.sport === 'MMA' ? 'UFC' : 'PGA') : S.sport)}</span><span class="at">·</span><span class="team">${esc(title)}</span>`}</h1>
       <div class="sub">${S.sport === 'PGA' ? 'First tee time' : S.sport === 'MMA' ? 'First bout' : 'First game'} ${S.start_known === false ? 'time not known yet' : esc(msTime(S.kickoff_utc))} · data updated ${esc(lt(S.built_utc))} ET</div>
