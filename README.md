@@ -1,2 +1,2 @@
-# FORGE DFS Lab
-Private test site for invited friends. Data is encrypted; a password is required.
+# Website files
+Files for a private website. The data is encrypted, and the site needs a password.
