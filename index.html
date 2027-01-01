@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="forge-version" content="e160da4169ea"><meta http-equiv="Cache-Control" content="no-cache">
+<meta name="forge-version" content="0219681aa49e"><meta http-equiv="Cache-Control" content="no-cache">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0B0E14"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=3"><link rel="icon" href="icon-192.png?v=3">
 <meta charset="utf-8">
 <title>FORGE</title>
@@ -521,11 +521,16 @@ footer { margin-top: 36px; color: var(--ink-3); font-size: 12px; line-height: 18
 footer .ico { color: var(--ink-3); }
 
 /* show / hide by sport, game type and owner (behaviour; keep) */
-body.ms #slatePicker, body.ms .plate:not(.msplate), body.ms .panel, body.ms .tab[data-p="past"] { display: none !important; } body.ms[data-tab]:not([data-tab="slate"]) .mspick { display: none !important; } body.ms[data-tab="slate"] .msplate .chg { display: none !important; } body:not(.ms) #msBox { display: none !important; }
+body.ms #slatePicker, body.ms .plate:not(.msplate), body.ms .panel, body.ms .tab[data-p="past"] { display: none !important; } body.ms[data-tab]:not([data-tab="slate"]):not([data-tab="enter"]) .mspick { display: none !important; } body.ms[data-tab="slate"] .msplate .chg { display: none !important; } body:not(.ms) #msBox { display: none !important; }
 /* (2026-12-30, FORGE: "lets not have any mention of the other site on each sub tab") Build & Enter shows one site only: everything of the DraftKings page is off on the FanDuel side, also while loading; the footer names the site chosen */
-body[data-tab="enter"][data-site="FD"] :is(.panel, .plate:not(.msplate), #slatePicker, #earlyBox, #histBanner), body[data-tab="enter"][data-site="FD"] :is(.aff-dk, .aff-or), body[data-tab="enter"][data-site="DK"] :is(.aff-fd, .aff-or) { display: none !important; } body[data-tab="enter"][data-site="FD"] #msBox { display: block !important; } body.fd #statusText, body:not(.fd) #statusFd { display: none; }
+body[data-tab="enter"][data-site="FD"] :is(.panel, .plate:not(.msplate), #slatePicker, #earlyBox, #histBanner, #dkNav, #waitHead), body[data-tab="enter"][data-site="FD"] :is(.aff-dk, .aff-or), body[data-tab="enter"][data-site="DK"] :is(.aff-fd, .aff-or) { display: none !important; } body[data-tab="enter"][data-site="FD"] #msBox { display: block !important; } body.fd #statusText, body:not(.fd) #statusFd { display: none; }
 #siteSel { display: none; align-items: center; gap: 10px; margin: 12px 0; font-weight: 600; } body[data-tab="enter"] #siteSel { display: flex; } #siteSel .seg button { min-height: 40px; padding: 8px 18px; font-size: 15px; }
-body.ms.fd[data-tab="enter"] .mspick { display: block !important; } body.fd .msplate .chg { display: none !important; } #fdNav { margin: 4px 0 14px; overflow-x: auto; } #fdNav[hidden] { display: none; }
+body.ms[data-tab="enter"] .mspick { display: block !important; } body[data-tab="enter"] .chg { display: none !important; } #fdNav, #dkNav { margin: 4px 0 14px; overflow-x: auto; max-width: 100%; } #fdNav[hidden] { display: none; }
+/* (2026-12-31, FORGE: "Why does Dks and Fd not look the same? I like FD setup way better") the DraftKings side has the same order: account line, slate cards, slate header, pages, numbered steps; early looks and adding a slate come last.
+   data-sub = the page open under Build & Enter; body.dkwait = tonight's NBA games are known but their DraftKings file is not in yet: same layout, nothing to build */
+body:not([data-tab="enter"]) :is(#acctBox, #dkNav, #waitHead, .waitrow), body.ms :is(#dkNav, #waitHead, #waitNote, #earlyBox), body:not(.dkwait) :is(#waitHead, #waitStep, .waitnote, #waitNote), body:not([data-tab="enter"]) #waitNote { display: none !important; }
+body[data-tab="enter"] .subnav, body[data-tab="enter"]:is(.owner, .member) #finalChk, body:is(.owner, .member) #beOutStep { display: none !important; }
+body.dkwait[data-tab="enter"] :is(.plate:not(.msplate):not(.waitplate), #canonBox, #dkBanner, #rpBanner), body.dkwait[data-tab="enter"] #beStep2 > :not(h3):not(.waitnote), body.dkwait[data-tab="enter"] :is(.panel:not(#p-enter), #earlyBox > summary), body.dkwait[data-tab="enter"]:not([data-sub="players"]) #earlyBox, body[data-tab="enter"]:not(.dkwait):not([data-sub="enter"]) #earlyBox { display: none !important; }
 body.nba .cl-only, body.nba .sd-only, body.nba .nfl-only, body.nba #rpBanner, body:not(.nba) .nba-only { display: none !important; }
 body.classic .sd-only, body:not(.classic) .cl-only { display: none !important; }
 body.nbasd .clonly, body:not(.nbasd) .sdonly, body:not(.nbasd) .sdcol { display: none; }
@@ -533,7 +538,7 @@ body.nbati .clonly, body.nbati .sdonly, body.nbati .sdcol, body.nbati .notiers {
 body:not(.owner) .owner-only { display: none !important; }
 body:not(.owner):not(.member) .member-only { display: none !important; }
 body:not(.nba):not(.classic) .nosd { display: none !important; }
-body[data-tab]:not([data-tab="slate"]) #slatePicker, body:not([data-tab]) .chg, body[data-tab="slate"] .chg { display: none !important; }
+body[data-tab]:not([data-tab="slate"]):not([data-tab="enter"]) #slatePicker, body:not([data-tab]) .chg, body[data-tab="slate"] .chg { display: none !important; }
 .chg { margin-top: 10px; }
 
 /* player table fits laptops; narrower screens switch column groups */
@@ -654,7 +659,8 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
 <div class="wrap">
   <div id="histBanner" class="histbanner" hidden></div>
   <div id="siteSel" role="group" aria-label="Site"><span>Play on</span><div class="seg"><button type="button" data-site="DK">DraftKings</button><button type="button" data-site="FD">FanDuel</button></div></div>
-  <section id="msBox" aria-label="More sports"><div id="fdAcct"></div><div id="msPick" class="toolbar"></div><div id="msHead"></div><div id="fdNav" class="seg" role="group" aria-label="FanDuel pages" hidden></div><div id="msBody"><p class="note">Loading…</p></div></section>
+  <div class="appbox" id="acctBox"></div>
+  <section id="msBox" aria-label="More sports"><div id="msPick" class="toolbar"></div><div id="msHead"></div><div id="fdNav" class="seg" role="group" aria-label="Pages" hidden></div><div id="msBody"><p class="note">Loading…</p></div></section>
   <div class="newver" id="newVer" hidden>A newer version of FORGE is ready. <button type="button" class="btn small primary" id="newVerBtn">Refresh now</button></div>
   <nav id="slatePicker" aria-label="Slates" hidden></nav>
 <details class="card" id="earlyBox" hidden style="margin:10px 0;padding:12px 14px"><summary><b>Coming up: early look</b> <span class="note" id="earlySum"></span></summary><div id="earlyBody"></div></details>
@@ -672,6 +678,8 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
     </div>
   </section>
 
+  <div id="waitHead"></div>
+  <div id="dkNav" class="seg" role="group" aria-label="Pages"><button type="button" data-k="enter">Lineups</button><button type="button" data-k="players">Players</button><button type="button" data-k="props">Props</button><button type="button" data-k="sims">Sims</button><button type="button" data-k="builder">Build my own</button></div>
   <div class="rpbanner" id="rpBanner" hidden></div>
 
   <section class="panel" id="p-slate">
@@ -702,14 +710,14 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
     <div class="seg subnav" role="group" aria-label="Players"><button type="button" data-go="players" aria-pressed="false">Players</button><button type="button" data-go="props" aria-pressed="false">Props</button><button type="button" data-go="sims" aria-pressed="false">Sims</button></div>
     <div class="cl-only">
       <details class="about"><summary>About these numbers</summary>
-      <p class="lede">Classic main slate: 9 players, $50,000. Projections come from DraftKings and FanDuel player props converted to DraftKings points. Players without enough prop lines get a salary-based number and are tagged. Games with no lines yet have no projections.</p>
+      <p class="lede">Classic main slate: 9 players, $50,000. Projections come from sportsbook player props converted to DraftKings points. Players without enough prop lines get a salary-based number and are tagged. Games with no lines yet have no projections.</p>
       </details>
       <div class="qbenv" id="qbEnv"></div>
       <div class="toolbar"><div class="seg" id="cPos"></div><input type="search" id="cSearch" placeholder="Search players" aria-label="Search players"></div>
       <div class="tbl-wrap"><table id="ctable"><thead><tr><th>Player</th><th>Pos</th><th class="n sort" data-k="sal">Salary</th><th class="n sort" data-k="proj">Proj</th><th class="n sort" data-k="value">Pts / $1K</th><th title="FORGE simulation averages per game (pass attempts, carries, targets) -- not yet validated against actual usage (grading study A-0029.4). Below: the posted prop lines">Sim avg volume (unvalidated) · prop lines</th></tr></thead><tbody></tbody></table></div>
     </div>
     <div class="nba-only" id="nbaPlayersBox">
-    <p class="note nbaflag"><b>Engine</b> = FORGE's own projection from box scores (minutes × per-minute rates × pace × opponent × chance to play) for every player and every DraftKings stat; <i>italic</i> steals/blocks = no line posted, engine number. Players with no betting line now get the engine's number as Proj (it beat the DraftKings average on 4 of 5 past nights: average miss 5.5 vs 6.2); they still start Out in Build, untick to use them. For players with lines the engine is shown for reference. <b>NBA v0 · unproven.</b> Projections come from tonight's FanDuel player props turned into DraftKings points; No NBA backtest yet. Turnovers are estimated (10% of points + assists) because FanDuel does not price them.</p>
+    <p class="note nbaflag"><b>Engine</b> = FORGE's own projection from box scores (minutes × per-minute rates × pace × opponent × chance to play) for every player and every DraftKings stat; <i>italic</i> steals/blocks = no line posted, engine number. Players with no betting line now get the engine's number as Proj (it beat the DraftKings average on 4 of 5 past nights: average miss 5.5 vs 6.2); they still start Out in Build, untick to use them. For players with lines the engine is shown for reference. <b>NBA v0 · unproven.</b> Projections come from tonight's sportsbook player props turned into DraftKings points; No NBA backtest yet. Turnovers are estimated (10% of points + assists) because the sportsbook does not price them.</p>
     <div class="nbaleaders" id="nbaCptPool"></div>
     <details class="viz" id="nbaTeamBox" open hidden><summary>Teams: who gets the minutes and the points</summary><div id="nbaTeams"></div></details>
     <details class="viz" id="nbaRangeBox" open hidden><summary>Floor to ceiling: each player's simulated range</summary><div id="nbaRange"></div></details>
@@ -722,7 +730,7 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
     </div>
     <div class="sd-only">
     <details class="about"><summary>About these numbers</summary>
-    <p class="lede">Projections come from the betting markets: DraftKings and FanDuel player props, converted to DraftKings Showdown points. Very cheap players get pulled toward what players at their price actually score. <b>Top scorer</b> is the chance, across 100,000 simulated games, that the player is the game's highest scorer, which makes him the ideal captain.</p>
+    <p class="lede">Projections come from the betting markets: sportsbook player props, converted to DraftKings Showdown points. Very cheap players get pulled toward what players at their price actually score. <b>Top scorer</b> is the chance, across 100,000 simulated games, that the player is the game's highest scorer, which makes him the ideal captain.</p>
     <div class="legend"><span><svg class="ico flame" aria-hidden="true"><use href="#i-flame"/></svg> FORGE's 3 likeliest captains (top-scorer chance)</span><span><svg class="ico ingot" aria-hidden="true"><use href="#i-ingot"/></svg> Best value: top 3 points per $1K (5+ point projections)</span></div>
     <p class="note" id="simLegend" hidden>From 2,000 simulated games (the same ones the Builder uses). <b>Floor / Ceil</b>: his 15th and 85th percentile score. <b>Opt CPT / Opt FLX</b>: how often he is in the single best legal lineup of a simulated game, as captain or flex. <b>Lev</b> (leverage) <span class="tag steel">untested</span>: optimal rate minus projected ownership (captain + flex, in points of %); positive = the best lineups use him more than the field will.</p>
     </details>
@@ -766,19 +774,17 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
   </section>
 
   <section class="panel" id="p-enter" hidden>   <!-- (2026-12-10) Build & Enter: ONE production action (FORGE LINEUPS = the server's canonical production build), then fill + download -->
-    <h2 class="subh" style="margin-top:0">Build &amp; Enter</h2>
-    <p class="lede">Pick a slate above, choose how many lineups you want, and press the button.</p>
-    <div id="dkBanner"></div>
-    <div class="appbox" id="acctBox"></div>
+    <div class="be" id="beOutStep"><div class="appbox bestep"><h3 class="subh" style="margin-top:0"><span class="bestepn">1</span> Build</h3><p class="note">Sign in at the top of this page to get FORGE's lineups.</p></div></div>
     <div class="member-only be">
-      <div class="appbox bestep" id="beStep1"><h3 class="subh" style="margin-top:0"><span class="bestepn">1</span> Build</h3><div id="canonBox"></div></div>
-      <div class="appbox bestep" id="beStep2"><h3 class="subh" style="margin-top:0"><span class="bestepn">2</span> Put them in your DraftKings entries file</h3>
+      <div class="appbox bestep" id="beStep1"><h3 class="subh" style="margin-top:0"><span class="bestepn">1</span> Build</h3><div id="waitStep"></div><div id="canonBox"></div></div>
+      <div class="appbox bestep" id="beStep2"><h3 class="subh" style="margin-top:0"><span class="bestepn">2</span> Put them in your DraftKings entries file</h3><p class="note waitnote">This opens once tonight's salaries are in.</p>
         <p class="note">On DraftKings: <b>Lineups &rarr; Edit Entries &rarr; Download</b>. Then choose that file here. Entering by hand instead? Use the button in step 1 and skip this.</p>
         <p><label class="btn filebtn"><input type="file" id="beFile" accept=".csv">Choose your DraftKings entries file</label> <span id="flStatus" class="status"></span></p>
         <div id="beUploads"></div><div id="bePre"></div></div>
       <div class="appbox bestep" id="beStep3"><h3 class="subh" style="margin-top:0"><span class="bestepn">3</span> Download and upload to DraftKings</h3>
         <p class="note">When the file is ready, download it, then on DraftKings: <b>Lineups &rarr; Edit Entries &rarr; Upload</b>.</p>
         <div id="fills"><p class="note">No filled files yet today.</p></div></div>
+      <div id="dkBanner"></div>
       <div class="appbox" id="acctAdmin" hidden></div>
     <div class="appbox owner-only" id="swBox"><h3 class="subh" style="margin-top:0">Late swap (automatic)</h3> When news makes a player in your NBA Classic entries OUT before his game starts, FORGE writes a swap file here within minutes (only the affected lineups change). Upload it to DraftKings (Upload Lineups &rarr; edit entries).<div id="swaps"><p class="note">No swap needed right now.</p></div></div>
     </div>
@@ -1010,14 +1016,14 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
     <div class="nba-only" id="nbaSimsBox">
       <p class="lede">Play your NBA lineups in FORGE's NBA simulation: 1,000 simulated nights from FORGE's NBA simulator (it passed its calibration test on the archived nights), the same players and projections as the Build tab.</p>
       <section class="pnl"><div class="pnl-h"><h2>Your lineups in the simulation</h2><button type="button" class="btn primary small" id="nbaSimRun">Simulate my lineups</button></div>
-        <div class="pnl-b"><div class="status" id="nbaSimStatus" role="status">Run the experimental optimizer in Lab, then simulate those lineups here.</div></div><div id="nbaSimOut"></div></section>
+        <div class="pnl-b"><div class="status" id="nbaSimStatus" role="status">Build lineups under Build my own first, then simulate them here.</div></div><div id="nbaSimOut"></div></section>
     </div>
     <div class="sd-only">
       <p class="lede">Play lineups in FORGE's game simulation: 2,000 simulated games against a simulated field of 3,000 lineups drawn from FORGE's ownership forecast, paid on a 20-max prize curve. Simulation output is evidence, not a promise.</p>
       <div class="brief">
         <div>
           <section class="pnl"><div class="pnl-h"><h2>Your lineups in the simulation</h2><button type="button" class="btn primary small" id="simRun">Simulate my lineups</button></div>
-            <div class="pnl-b"><div class="status" id="simStatus" role="status">Run the experimental optimizer in Lab, then simulate those lineups here.</div></div><div id="simOut"></div></section>
+            <div class="pnl-b"><div class="status" id="simStatus" role="status">Build lineups under Build my own first, then simulate them here.</div></div><div id="simOut"></div></section>
           <section class="pnl" id="tester" hidden><div class="pnl-h"><h2>Test one lineup</h2></div><div class="pnl-b">
             <p class="note" style="margin:0">Pick a captain and five FLEX (or tap <b>Test</b> on any lineup card). FORGE plays it in the same 2,000 simulated games, using the projections on the Build tab.</p>
             <div class="tpick" id="tPick"></div>
@@ -1032,7 +1038,7 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
         </aside>
       </div>
     </div>
-    <div class="nosd"><div class="pnl"><div class="empty-state"><h3>Simulation runs on NFL Showdowns</h3><p>FORGE's in-browser simulator scores Showdown lineups against a modeled field. It isn't built for NBA or Classic slates yet, so this tab has nothing to score here. Pick an NFL Showdown at the top to use it.</p></div></div></div>
+    <div class="cl-only"><div class="pnl"><div class="empty-state"><h3>No simulation for NFL Classic yet</h3><p>FORGE's page simulator works on Showdowns and NBA slates. It isn't built for NFL Classic, so there is nothing to score here.</p></div></div></div>
   </section>
 
   <section class="panel" id="p-recap" hidden>
@@ -1107,6 +1113,8 @@ body[data-ncols="stat"] #nbaTable .ng-stat, body[data-ncols="eng"] #nbaTable .ng
     <div class="em-nav"><button type="button" class="btn" id="emPrev">‹ Back</button><button type="button" class="btn primary" id="emNext">Entered · Next ›</button></div>
     <p class="em-tip">Tap a player when you've picked him in DraftKings. Long-press a name to copy it for DraftKings' search.</p>
   </div>
+  <div id="waitNote"></div>
+  <div id="earlyEnd"></div>
   <footer id="foot"><span>FORGE · private research site for invited players</span><span>Not affiliated with <span class="aff-dk">DraftKings</span><span class="aff-or"> or </span><span class="aff-fd">FanDuel</span></span><span>Play within your means · 21+ · 1-800-GAMBLER</span><button type="button" class="linkbtn" id="ownerLink">Owner sign-in</button></footer>
 </div>
 
@@ -1133,8 +1141,8 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   let SITE = LS.get('forge_site') === 'FD' ? 'FD' : 'DK'; if (LS.get('forge_sport') === 'FANDUEL') LS.set('forge_sport', 'NBA');
   function siteUI() { document.body.dataset.site = SITE; $$('#siteSel [data-site]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.site === SITE))); }
   $$('#siteSel [data-site]').forEach(b => b.onclick = () => { if (b.dataset.site === SITE) return; SITE = b.dataset.site; LS.set('forge_site', SITE); siteUI(); show('enter'); }); siteUI();
-  function fdOpen() { document.body.classList.add('ms', 'fd'); const a = $('#acctBox'); if (a) $('#fdAcct').append(a); renderAcct(); msShow('FANDUEL'); }
-  function fdClose() { document.body.classList.remove('fd'); if (!MS_SPORTS.includes(SPORT)) document.body.classList.remove('ms'); const a = $('#acctBox'); if (a) $('#dkBanner').after(a); MSD = null; MSTK = null; $('#fdNav').hidden = true; fdBox(); }
+  function fdOpen() { document.body.classList.add('ms', 'fd'); renderAcct(); msShow('FANDUEL'); }
+  function fdClose() { document.body.classList.remove('fd'); if (!MS_SPORTS.includes(SPORT)) document.body.classList.remove('ms'); MSD = null; MSTK = null; $('#fdNav').hidden = true; fdBox(); }
 
   // tabs
   function show(p) {
@@ -1145,8 +1153,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     if (p === 'enter' && SITE === 'FD') { document.body.dataset.tab = p; LS.set('forge_tab', p); $$('.tab[data-p]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.p === p))); if (IDX.length) fdOpen(); return; }
     if (document.body.classList.contains('ms')) {   // (2026-11-18) NHL/CFB/CBB/PGA/MMA: same tab bar, same tab kept when switching sports
       document.body.dataset.tab = p; LS.set('forge_tab', p); $$('.tab[data-p]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.p === p)));
-      if (p === 'enter') { document.body.dataset.tab = p; $$('.tab[data-p]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.p === p))); const mb = $('#msBody'); if (mb) mb.innerHTML = `<div class="appbox"><b>Build &amp; Enter</b>: FORGE has production builds for NFL and NBA only. ${esc((MSD && MSD.slate && MSD.slate.sport) || 'This sport')} has no production default, so there is no FORGE LINEUPS button here. The experimental optimizer for this sport is in <button type="button" class="btn small" data-go="lab">Lab</button>.</div>`; return; }   // (2026-12-10) production builds exist for NFL and NBA only: Build & Enter says so
-      MSS.tab = (p === 'builder' || p === 'lab') ? 'build' : p; if (MSD) msRender(); return;
+      MSS.tab = (p === 'builder' || p === 'lab') ? 'build' : p; if (MSD) msRender(); else if (MSI && !MSL.length) msNone(SPORT, 'enter'); return;
     }
     document.body.dataset.tab = p;   // the slate picker shows on the Slate tab only; elsewhere the header carries a Change slate button   // 2026-10-28 redesign: overlay alerts live on the Slate brief
     $$('.tab[data-p]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.p === p || (t.dataset.grp || '').split(' ').includes(p))));
@@ -1154,8 +1161,15 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     LS.set('forge_tab', p); if (p === 'history' && typeof renderHistory === 'function') renderHistory(); if (p === 'past' && typeof renderPast === 'function') renderPast(); if (p === 'recap' && typeof renderMorning === 'function') renderMorning(); if (p === 'real' && typeof renderReal === 'function') renderReal(); if (p === 'sims' && typeof simsReady === 'function') simsReady(); if (p === 'hub') renderHub();
     if (p === 'dk' && typeof renderManual === 'function') { try { renderManual(); emFill(); if (DKFILE) fillDK(DKFILE); } catch (e) { console.error(e); } }
     if (p === 'enter' && typeof renderBE === 'function') { try { renderBE(); renderFills(); renderUploads(); } catch (e) { console.error(e); } }
+    beSub(p === 'enter' ? p : '');
     if (p === 'record' && typeof renderRecord === 'function') { try { Promise.resolve(renderRecord()).catch(e => console.error(e)); } catch (e) { console.error(e); } }   // (2026-11-04) Results filled on open for NBA too (it was only rendered when an NFL slate loaded -> 'Loading…' forever on NBA)
   }
+  // (2026-12-31) the pages under Build & Enter on the DraftKings side: Players, Props, Sims and the builder open in place, as on the other side
+  function beSub(k) { document.body.dataset.sub = k; if (k) { $$('.panel').forEach(x => x.hidden = x.id !== 'p-' + k); if (k === 'sims' && typeof simsReady === 'function') simsReady(); } $$('#dkNav [data-k]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    const e = $('#earlyBox'), h = k ? $('#earlyEnd') : null; if (e && h && e.parentNode !== h) h.append(e); else if (e && !h && e.parentNode === $('#earlyEnd')) $('#slatePicker').after(e);
+    const m = { props: 'No props page yet.</b> It fills in once tonight\'s DraftKings salaries are in. The projections, which come from tonight\'s betting lines, are under Players.', sims: 'No simulations yet.</b> FORGE runs them once tonight\'s DraftKings salaries are in.', builder: 'You can\'t build your own yet.</b> The builder needs tonight\'s DraftKings salaries and player IDs.' }[k]; $('#waitNote').innerHTML = m ? `<div class="bemsg warn"><b>${m}</div>` : '';
+    if (IDX.length) renderPicker(); }
+  $$('#dkNav [data-k]').forEach(b => b.onclick = () => beSub(b.dataset.k));
   const toTop = () => { if (window.scrollY > 200) window.scrollTo({ top: 0, behavior: 'smooth' }); };
   $$('.tab[data-p]').forEach(t => t.addEventListener('click', () => { show(t.dataset.p); toTop(); }));
   document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { show(g.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
@@ -1187,7 +1201,8 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   async function ownerBuilds(id) { if (!OPW || !ENC) return null; try { const r = await fetch('data/' + id + '.owner.enc.json', { cache: 'no-cache' }); if (!r.ok) return null; return (await odec(await r.json())).builds || null; } catch (e) { return null; } }
   // (2026-11-04, FORGE: "how do I know the last update is done so I don't capture the wrong one?") under the slate line: the final pre-tip update for the
   // next tip time -- done (with its time) or when it is due. Source: data/final_checks (tools/pulse.py records each final check when it finishes).
-  let FINALC;
+  let FINALC, FINALBE = null;
+  function finalBE() { const el = $('#beFinal'); if (el) el.innerHTML = FINALBE && D && D.slate.id === FINALBE.id ? FINALBE.html : ''; }   // the same mark inside step 1 of Build & Enter
   async function showFinal(s, P) {
     try {
       let el = $('#finalChk'); if (!el) { el = document.createElement('div'); el.id = 'finalChk'; el.className = 'note'; el.style.marginTop = '2px'; const k = $('#kick'); if (!k) return; k.insertAdjacentElement('afterend', el); }
@@ -1195,10 +1210,11 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       const sp = String(s.sport || (String(s.kind || '').startsWith('nba') ? 'NBA' : 'NFL')).toLowerCase() === 'nba' ? 'nba' : 'nfl';
       const tips = [...new Set([s.kickoff_utc, ...P.map(p => p.start).filter(Boolean)].map(x => new Date(x).getTime()).filter(x => !isNaN(x)))].sort((a, b) => a - b);
       const now = Date.now(), t = (x) => new Date(x).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), key = x => sp + '|' + new Date(x).toISOString().replace('.000Z', 'Z');
-      const next = tips.find(x => x > now); if (next == null) { el.textContent = ''; return; }
+      const next = tips.find(x => x > now); if (next == null) { el.textContent = ''; FINALBE = { id: s.id, html: '' }; finalBE(); return; }
       const f = (FINALC || {})[key(next)], win = sp === 'nba' ? [34, 16] : [38, 25];
       el.innerHTML = f ? `<b>✓ Final update for the ${t(next)} tip done at ${t(f.done_utc)}</b> — build or export now; nothing newer is coming before that tip.`
         : `Final update for the ${t(next)} tip: not yet — usually done ${t(next - (win[0] - 8) * 6e4)}–${t(next - (win[1]) * 6e4)} (later only if GitHub starts it late). Build again after it shows ✓.`;
+      { const g = `the ${t(next)} ${sp === 'nba' ? 'tipoff' : 'kickoff'}`; FINALBE = { id: s.id, html: next - now > 24 * 36e5 ? '' : f ? `<div class="bemsg ok"><b>✓ Final update for ${g} is in</b> (${t(f.done_utc)}). Press <b>FORGE LINEUPS</b> to get it. Nothing newer is planned before that game.</div>` : `<div class="bemsg"><b>Waiting for the final update</b> for ${g}. It usually comes ${t(next - (win[0] - 8) * 6e4)} to ${t(next - win[1] * 6e4)}. Build again when the ✓ shows here.</div>` }; finalBE(); }
     } catch (e) { }
   }
 
@@ -1248,23 +1264,38 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   const kickLocal = s => new Date(s.kickoff_utc).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
   function renderPicker() {     // 2026-10-21 (FORGE): per sport, a Classic row (main / early / late slates) and a Showdown row (every game DraftKings offers)
     const el = $('#slatePicker'); const L = IDX.filter(x => active(x) && sportOf(x) === SPORT).sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
-    const isSD = x => String(x.kind).includes('showdown'), isTI = x => String(x.kind).includes('tiers'), C = L.filter(x => !isSD(x) && !isTI(x)), S = L.filter(isSD), TI = L.filter(isTI);
+    const isSD = x => String(x.kind).includes('showdown'), isTI = x => String(x.kind).includes('tiers'), C = L.filter(x => !isSD(x) && !isTI(x)), S = L.filter(isSD), TI = L.filter(isTI), W = nbaWait(), wt = W && document.body.dataset.tab === 'enter' && (WAITON == null ? !L.length : WAITON) ? W : null;
     const chip = x => { const sd = isSD(x), nba = sportOf(x) === 'NBA';
       const top = sd ? (x.game || '').replace('@', ' @ ') : String(x.kind).includes('tiers') ? 'Tiers' : (x.slate_name || (nba ? 'Classic' : 'Main slate')), mid = sd ? (nba ? 'Showdown' : (x.label || 'Showdown')) : (x.game || '');
-      return `<button type="button" class="slate-chip ${x.status}" data-id="${x.id}" aria-pressed="${x.id === CUR}"><b>${top}</b><span>${mid}</span><small>${kickLocal(x)}${x.status === 'live' ? ' · locked' : x.status === 'complete' ? ' · final' : ''}</small></button>`; };
-    el.hidden = !L.length; renderEarly();
-    el.innerHTML = (C.length ? `<div class="pickrow"><span class="pklab">Classic</span><div class="pkchips">${C.map(chip).join('')}</div></div>` : '') + (S.length ? `<div class="pickrow"><span class="pklab">Showdown</span><div class="pkchips">${S.map(chip).join('')}</div></div>` : '') + (TI.length ? `<div class="pickrow"><span class="pklab">Tiers</span><div class="pkchips">${TI.map(chip).join('')}</div></div>` : '');
+      return `<button type="button" class="slate-chip ${x.status}" data-id="${x.id}" aria-pressed="${x.id === CUR && !wt}"><b>${top}</b><span>${mid}</span><small>${kickLocal(x)}${x.status === 'live' ? ' · locked' : x.status === 'complete' ? ' · final' : ''}</small></button>`; };
+    const WC = W && !W.none; el.hidden = !L.length && !WC; renderEarly(); renderWait(wt);
+    el.innerHTML = (WC ? `<div class="pickrow waitrow"><span class="pklab">Tonight</span><div class="pkchips"><button type="button" class="slate-chip" data-wait="1" aria-pressed="${!!wt}"><b>NBA</b><span>${W.games.length} game${W.games.length > 1 ? 's' : ''}</span><small>${kickLocal({ kickoff_utc: W.first })} · no salaries yet</small></button></div></div>` : '') + (C.length ? `<div class="pickrow"><span class="pklab">Classic</span><div class="pkchips">${C.map(chip).join('')}</div></div>` : '') + (S.length ? `<div class="pickrow"><span class="pklab">Showdown</span><div class="pkchips">${S.map(chip).join('')}</div></div>` : '') + (TI.length ? `<div class="pickrow"><span class="pklab">Tiers</span><div class="pkchips">${TI.map(chip).join('')}</div></div>` : '');
     const nf = SPORT !== 'NBA' ? [] : ((((EARLY || {}).slates || []).find(x => x.sport === 'NBA') || {}).games || []).filter(g => new Date(g.start_utc) > Date.now() && !IDX.some(x => String(x.kind) === 'nba_showdown' && active(x) && x.game === g.game));   // (2026-12-17, FORGE) single games with no Showdown file yet
     if (nf.length && L.length) el.insertAdjacentHTML('beforeend', `<p class="note" id="noFile">No Showdown yet for ${nf.map(g => esc(g.game.replace('@', ' @ '))).join(', ')}. Each single game needs its own DraftKings file: an administrator uploads it on Build &amp; Enter.</p>`);
-    $$('.slate-chip', el).forEach(b => b.onclick = () => loadSlate(b.dataset.id));
+    $$('.slate-chip', el).forEach(b => b.onclick = () => { if (SPORT === 'NBA') WAITON = !!b.dataset.wait; if (b.dataset.wait) show('enter'); else loadSlate(b.dataset.id); });
     const on = el.querySelector('[aria-pressed="true"]'); if (on) { const row = on.parentElement, r0 = row.getBoundingClientRect(), r1 = on.getBoundingClientRect(); row.scrollLeft = Math.max(0, row.scrollLeft + (r1.left - r0.left) - (row.clientWidth - on.offsetWidth) / 2); }
   }
-  function defaultSlateUnused() {}
+  // (2026-12-31) NBA games are known, their DraftKings file is not in: the same header and steps, saying what is missing. WAITON: null = by itself (only when no NBA slate is open), true / false = the card chosen
+  let WAITON = null;
+  function nbaWait() { if (SPORT !== 'NBA' || !EARLY || IDX.some(x => sportOf(x) === 'NBA' && new Date(x.kickoff_utc) > Date.now())) return null;
+    const d = (EARLY.slates || []).find(x => x.sport === 'NBA' && x.games.some(g => new Date(g.start_utc) > Date.now())); return d ? Object.assign(d, { first: d.games.map(g => g.start_utc).sort()[0] }) : IDX.some(x => sportOf(x) === 'NBA' && active(x)) ? null : { none: 1, games: [], players: [] }; }   // none = tonight's games have started and no NBA slate is in: say so (it showed the last NFL slate under NBA)
+  function renderWait(w) {
+    document.body.classList.toggle('dkwait', !!w); const h = $('#waitHead'), st = $('#waitStep'), adm = !!ACCT.me && ACCT.me.role === 'admin'; if (!w) { h.innerHTML = ''; return; }
+    if (w.none) { const m = 'No DraftKings NBA slate right now.'; $('#statusText').textContent = 'No slate'; h.innerHTML = `<section class="plate waitplate" aria-label="Slate"><div><div class="eyebrow">DRAFTKINGS NBA</div><h1 class="matchup"><span class="team">NBA</span></h1><div class="sub">${m}</div></div></section>`;
+      if (document.body.dataset.sub && document.body.dataset.sub !== 'enter') $('#waitNote').innerHTML = `<div class="bemsg warn"><b>${m}</b> This page fills in with the next one.</div>`;
+      const k = 'none' + adm; if (st.dataset.k === k) return; st.dataset.k = k; st.innerHTML = `<div class="bemsg warn"><b>${m}</b> ${adm ? 'Add the next one here with either DraftKings file.' : 'The next one opens here once the FORGE administrator adds its DraftKings file.'}</div>${dkFileHtml().replace('Slate not in the list? Give FORGE either DraftKings file:', 'Give FORGE either DraftKings file:')}`; wireFail(); return; }
+    const t = new Date(w.first), n = w.games.length, g = `${n} game${n > 1 ? 's' : ''}`; $('#statusText').textContent = 'Waiting for salaries';
+    h.innerHTML = `<section class="plate waitplate" aria-label="Slate"><div><div class="eyebrow">${esc(t.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase())} · DRAFTKINGS NBA</div><h1 class="matchup"><span class="team">NBA</span><span class="at">·</span><span class="team">${g}</span></h1>
+      <div class="sub">First game ${esc(kickLocal({ kickoff_utc: w.first }))} · betting lines read ${etTime(w.lines_utc)}</div><div class="sub">Projections are ready. Tonight's DraftKings salaries are not.</div></div>
+      <div class="meta"><div class="stat"><b>${n}</b><span>Games</span></div><div class="stat"><b>${w.players.length}</b><span>Projected players</span></div></div></section>`;
+    const k = w.first + n + adm; if (st.dataset.k === k) return; st.dataset.k = k;   // never redraw under a file being sent
+    st.innerHTML = `<p class="beslate"><b>NBA</b> · ${w.games.map(x => esc(x.game)).join(' ')}</p><div class="bemsg warn"><b>You can't build lineups for tonight yet.</b> FORGE has the games and projections, but not tonight's DraftKings salaries and player IDs. ${adm ? 'Add them here with either DraftKings file.' : 'The FORGE administrator adds them.'} The projections are under Players.</div>${dkFileHtml().replace('Slate not in the list? Give FORGE either DraftKings file:', 'Give FORGE either DraftKings file:')}`; wireFail(); }
   // (2026-12-17, FORGE's list #4) NFL Showdowns DraftKings has not priced yet: tools/early_slate.py. Guessed salaries, no DraftKings IDs: nothing here can be built or filled.
   let EARLY = null, EARLYG = null;
   function renderEarly() {
     const box = $('#earlyBox'); if (!box) return;
     if (!EARLY) { EARLY = { slates: [] }; getJSON('early').then(x => { EARLY = x; renderPicker(); }).catch(() => {}); }
+    if (box.dataset.sp !== SPORT) { box.dataset.sp = SPORT; box.open = false; EARLYNO = false; }   // opened for NBA, it stayed open on NFL and hid the slates that can be built
     if (SPORT === 'NBA') return renderEarlyNba(box); if (SPORT !== 'NFL') { box.hidden = true; return; } box.querySelector('summary b').textContent = 'Coming up: early look';
     const L = (EARLY.slates || []).filter(x => x.sport !== 'NBA' && new Date(x.kickoff_utc) > Date.now() && !IDX.some(y => y.id === x.slate)); box.hidden = !L.length; if (!L.length) return;
     $('#earlySum').textContent = `${L.length} Showdown${L.length > 1 ? 's' : ''} without DraftKings salaries yet`;
@@ -1280,7 +1311,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   // (2026-12-17, FORGE: "I am not seeing any slates ... under NBA") tonight's games and projections while FORGE has no DraftKings file: tools/early_nba.py
   let EARLYNG = '', EARLYNO = false;
   function renderEarlyNba(box) {
-    const d = (EARLY.slates || []).find(x => x.sport === 'NBA' && x.games.some(g => new Date(g.start_utc) > Date.now())), have = IDX.some(x => sportOf(x) === 'NBA' && new Date(x.kickoff_utc) > Date.now()); box.hidden = !d || have; if (box.hidden) return; if (!EARLYNO) { EARLYNO = true; box.open = true; }
+    const d = (EARLY.slates || []).find(x => x.sport === 'NBA' && x.games.some(g => new Date(g.start_utc) > Date.now())), have = IDX.some(x => sportOf(x) === 'NBA' && new Date(x.kickoff_utc) > Date.now()); box.hidden = !d || have; if (box.hidden) return; if (!EARLYNO || document.body.classList.contains('dkwait') || document.body.dataset.sub) { EARLYNO = true; box.open = true; }
     box.querySelector('summary b').textContent = "Tonight's NBA games"; $('#earlySum').textContent = `${d.games.length} game${d.games.length > 1 ? 's' : ''} · waiting for the DraftKings file`;
     const t = x => new Date(x).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), P = d.players.filter(p => !EARLYNG || p.game === EARLYNG);
     $('#earlyBody').innerHTML = `<div class="bemsg warn"><b>You can't build lineups for tonight yet.</b> FORGE has the games and projections, but not tonight's DraftKings salaries and player IDs. An administrator can add them on Build &amp; Enter by uploading DraftKings' player file or an entries file.</div>
@@ -1314,7 +1345,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   function oldNote() { const x = IDX.find(y => y.id === CUR), el = $('#kick'); if (!x || !el) return; const old = !active(x); let n = $('#oldNote'); if (!old) { if (n) n.remove(); return; } if (!n) { n = document.createElement('div'); n.id = 'oldNote'; n.className = 'bemsg warn'; el.before(n); } n.innerHTML = '<b>This game is over.</b> The next slate shows up here by itself once FORGE has its DraftKings file.'; }
   async function start() {
     IDX = (await getJSON('index')).slates || []; if (!IDX.length) throw new Error('no slates published');
-    const want = LS.get('forge_slate'), w = IDX.find(x => x.id === want), dflt = defaultSlate();
+    const want = LS.get('forge_slate'), sp0 = LS.get('forge_sport'), w = IDX.find(x => x.id === want && (!sp0 || sportOf(x) === sp0)), dflt = defaultSlate();   // (2026-12-31) the sport chosen stays: an open NFL slate used to pull the page back to NFL on a reload
     if (w && active(w)) { SPORT = sportOf(w); LS.set('forge_sport', SPORT); } renderSports();
     if (MS_SPORTS.includes(LS.get('forge_sport'))) { SPORT = LS.get('forge_sport'); renderSports(); if (!(document.body.dataset.tab === 'enter' && SITE === 'FD')) msShow(SPORT); }
     if (document.body.dataset.tab === 'enter' && SITE === 'FD') fdOpen();
@@ -1336,9 +1367,15 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   // (2026-11-18, FORGE: "every sport presented the same as NBA and NFL") NHL / CFB / CBB / PGA / MMA use the same picker rows, slate plate, tabs and builder
   let MSL = [], MSS = { tab: 'build' };
   const MS_TABS = [['players', 'Players'], ['props', 'Props'], ['build', 'Build'], ['sims', 'Sims'], ['hub', 'Hub'], ['dk', 'Entries'], ['recap', 'Last night'], ['real', 'Real results']];
+  const MS_PAGES = [['enter', 'Lineups'], ['players', 'Players'], ['props', 'Props'], ['sims', 'Sims'], ['build', 'Build my own']];   // the pages under Build & Enter, both sides
   const msKind = x => /_ti$/.test(x.kind) ? 'Tiers' : /_sd$/.test(x.kind) ? 'Showdown' : 'Classic';
   const msTime = s => s ? new Date(s).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
   const msGames = x => (x.label || '').replace(/^[^·]*·\s*/, '');
+  function msNone(sp, k) {   // (2026-12-31) no DraftKings slate for this sport: the pages stay, each says what is missing. tools/dk_manual.py takes NFL and NBA files only
+    const nv = $('#fdNav'), why = `FORGE no longer downloads from DraftKings by itself, and it can't read a DraftKings file for ${esc(sp)} yet, only for NFL and NBA.`; MSD = null; nv.hidden = document.body.dataset.tab !== 'enter'; const st = $('#statusText'); if (st) st.textContent = 'No ' + sp + ' slate';
+    const m = { enter: 'No DraftKings ' + esc(sp) + ' slate to build.', players: 'No players to show.', props: 'No props to show.', sims: 'No simulations to show.', build: 'Nothing to build from.' }[k];
+    nv.innerHTML = MS_PAGES.map(([x, l]) => `<button type="button" data-f="${x}" aria-pressed="${x === k}">${l}</button>`).join(''); $$('button', nv).forEach(b => b.onclick = () => msNone(sp, b.dataset.f));
+    $('#msBody').innerHTML = k === 'enter' && !nv.hidden ? `<div class="be"><div class="appbox bestep"><h3 class="subh" style="margin-top:0"><span class="bestepn">1</span> Build</h3><div class="bemsg warn"><b>${m}</b> ${why}</div></div></div>` : `<div class="bemsg warn"><b>${nv.hidden ? 'No DraftKings ' + esc(sp) + ' slate right now.' : m}</b> ${why}</div>`; }
   async function msShow(sp) {
     const tk = MSTK = {}, fdS = SPORT; fdBox(); const nm = sp === 'FANDUEL' ? 'FanDuel' : sp; $('#fdNav').hidden = true;
     document.body.classList.add('ms'); $('#msHead').innerHTML = ''; $('#msBody').innerHTML = '<p class="note">Loading…</p>';
@@ -1347,7 +1384,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     MSL = (MSI.slates || []).filter(x => (sp === 'FANDUEL' ? isFD(x) && x.sport === fdS : x.sport === sp && !isFD(x)) && x.kickoff_utc && x.label && Date.now() < new Date(x.kickoff_utc).getTime() + 96 * 3600e3).sort((a, b) => new Date(a.kickoff_utc) - new Date(b.kickoff_utc));
     if (!MSL.length && sp === 'FANDUEL') { MSD = null; $('#msPick').innerHTML = ''; const o = [...new Set((MSI.slates || []).filter(x => isFD(x) && Date.now() < new Date(x.kickoff_utc)).map(x => x.sport))];
       $('#msBody').innerHTML = `<p class="note">No FanDuel ${esc(fdS)} slate yet. It appears here after its FanDuel file is added.${o.length ? ' Ready now: ' + esc(o.join(', ')) + ' (choose the sport at the top).' : ''}</p>`; return; }
-    if (!MSL.length) { $('#msPick').innerHTML = ''; $('#msBody').innerHTML = '<p class="note">No upcoming ' + sp + ' slates on DraftKings right now (checked every 2 hours).</p>'; return; }
+    if (!MSL.length) { $('#msPick').innerHTML = ''; msNone(sp, 'enter'); return; }
     const up = MSL.filter(x => Date.now() < new Date(x.kickoff_utc).getTime() + 5 * 3600e3), cur = LS.get('forge_ms_' + sp + (sp === 'FANDUEL' ? fdS : '')), first = MSL.find(x => x.id === cur && up.includes(x)) || up.find(x => x.lineups) || up[0] || MSL[MSL.length - 1];
     msLoad(first.id);
   }
@@ -1403,7 +1440,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   const msQ = p => MSS.q[p.name] != null ? MSS.q[p.name] : (p.proj != null ? p.proj : p.alt);
   const msTag = p => (/^(O|OUT|IR|WD)$/i.test(String(p.status || '')) ? ' <span class="tag out">OUT</span>' : '') + ((p.proj == null && p.alt != null) || /^(DK|FanDuel) average/.test(p.source || '') ? ` <span class="tag steel">${msSite() === 'FanDuel' ? 'FD' : 'DK'} avg</span>` : '');
   function msRender() {
-    { const nv = $('#fdNav'), f = isFD(MSD.slate); nv.hidden = !f; if (f) { nv.innerHTML = [['dk', 'Lineups'], ['players', 'Players'], ['props', 'Props'], ['sims', 'Sims'], ['build', 'Build my own']].map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${MSS.tab === k}">${l}</button>`).join(''); $$('button', nv).forEach(b => b.onclick = () => { MSS.tab = b.dataset.f; msRender(); }); } }
+    { const nv = $('#fdNav'), f = isFD(MSD.slate), on = f || document.body.dataset.tab === 'enter'; nv.hidden = !on; if (on) { nv.innerHTML = MS_PAGES.map(([k, l]) => [k === 'enter' && f ? 'dk' : k, l]).map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${MSS.tab === k}">${l}</button>`).join(''); $$('button', nv).forEach(b => b.onclick = () => { MSS.tab = b.dataset.f; msRender(); }); } }
     const S = MSD.slate, P = MSD.players || [], R = S.rules || {}, tiers = !R.cap, cpt = !!R.cpt, body = $('#msBody'), seen = new Set();
     const uniq = P.filter(p => { if (cpt && p.roster === 'CPT') return false; const k = p.name + '|' + p.team; if (seen.has(k)) return false; seen.add(k); return true; });
     if (MSS.tab === 'slate') {
@@ -1494,8 +1531,15 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       body.innerHTML = '<p class="note">Loading…</p>'; getJSON(last.id).then(render).catch(() => render(null));
       return;
     }
+    if (MSS.tab === 'dk' && isFD(S)) { fdEnter(body); return; }
+    if (MSS.tab === 'enter') {   // (2026-12-31) the other sports on the DraftKings side: the same steps; FORGE has production builds for NFL and NBA only, so step 1 is the person's own build
+      const M = MSS.mine || [], step = (n, t, h) => `<div class="appbox bestep"><h3 class="subh" style="margin-top:0"><span class="bestepn">${n}</span> ${t}</h3>${h}</div>`, locked = new Date(S.kickoff_utc) <= new Date();
+      body.innerHTML = `<div class="be">${step(1, 'Build', `<p class="beslate"><b>DraftKings ${esc(S.sport)} ${esc(S.title || msKind(S))}</b> · ${esc(msGames(S))} · ${locked ? 'locked' : 'locks'} ${S.start_known === false ? 'time not known yet' : etTime(S.kickoff_utc)}</p>${M.length ? `<div class="bemsg ok"><b>✓ ${M.length} lineup${M.length > 1 ? 's' : ''} ready</b> · your own build</div>` : `<p class="note">There is no FORGE LINEUPS button for ${esc(S.sport)}: FORGE has production builds for NFL and NBA only. You can build your own from FORGE's projections (experimental).</p>`}<div class="actions"><button type="button" class="btn${M.length ? '' : ' primary'}" id="msOwn">${M.length ? 'Change my lineups' : 'Build my own lineups'}</button></div>`)}
+        ${step(2, 'Put them in your DraftKings entries file', `<p class="note">On DraftKings: <b>Lineups &rarr; Edit Entries &rarr; Download</b>. Then choose that file here. The biggest contest gets lineups #1 to n, smaller contests the top lineups again, single entries and Double Ups #1.</p><p><label class="btn filebtn"><input type="file" id="msDkFile" accept=".csv">Choose your DraftKings entries file</label> <span class="status" id="msDkStatus"></span></p><div id="msDkOut"></div>`)}
+        ${step(3, 'Upload to DraftKings', '<p class="note">Download the filled file from step 2, then on DraftKings: <b>Lineups &rarr; Edit Entries &rarr; Upload</b>.</p>')}</div>`;
+      $('#msOwn').onclick = () => { MSS.tab = 'build'; msRender(); }; const U = M.length ? M : ((MSD.builds || {})['FORGE v0'] || []), f = $('#msDkFile'); f.onchange = async () => { const t = await f.files[0].text(); f.value = ''; if (U.length) msFill(t, U); else $('#msDkOut').innerHTML = '<div class="bemsg bad"><b>No lineups yet.</b> Build them in step 1 first, then choose your file again.</div>'; };
+      return; }
     if (MSS.tab === 'dk') {
-      if (isFD(S)) { fdEnter(body); return; }
       const U = MSS.mine && MSS.mine.length ? MSS.mine : ((MSD.builds || {})['FORGE v0'] || []);
       body.innerHTML = `<h3 class="subh">Fill your DraftKings entries</h3><p class="note">${MSS.mine && MSS.mine.length ? `Uses the ${MSS.mine.length} lineups you built on the Build tab.` : U.length ? 'Uses FORGE\'s lineups for this slate (build your own on the Build tab to use those instead).' : 'Build lineups on the Build tab first.'} Biggest contest gets lineups #1-n, every smaller contest FORGE's top lineups again, single entry and Double Ups / 50-50s #1. Checked against DraftKings' own player IDs in your file.</p>
         <div class="toolbar"><label class="btn primary filebtn"><input type="file" id="msDkFile">Upload your DKEntries file</label><span class="status" id="msDkStatus"></span></div><div id="msDkOut"></div>`;
@@ -1534,7 +1578,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
         <p class="note">Exposure: ${top.map(([n, c]) => `${esc(n)} ${Math.round(100 * c / L.length)}%`).join(' · ')}</p>
         <div class="tbl-wrap"><table><thead><tr><th>#</th>${msHeads(R).map(s => `<th>${esc(s)}</th>`).join('')}<th class="n">Proj</th>${tiers ? '' : '<th class="n">Salary</th>'}</tr></thead><tbody>${L.map((l, i) => `<tr><td>${i + 1}</td>${l.map(x => `<td>${esc(x.name)}</td>`).join('')}<td class="n">${l.reduce((t, x) => t + (x.proj || 0) * (x.slot === 'CPT' ? (R.cpt_mult || 1.5) : 1), 0).toFixed(1)}</td>${tiers ? '' : `<td class="n">$${l.reduce((t, x) => t + (x.sal || 0), 0).toLocaleString('en-US')}</td>`}</tr>`).join('')}</tbody></table></div>`;
       $('#msCsv').onclick = () => { if (isFD(S)) return msDown(L); const csv = [(R.slots || []).join(','), ...L.map(l => l.map(x => x.id).join(','))].join('\n') + '\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `FORGE_${S.id}.csv`; a.click(); };
-      $('#msOut [data-mtgo]').onclick = () => { MSS.tab = 'dk'; if (isFD(S)) MSS.src = 'mine'; else document.body.dataset.tab = 'dk'; msRender(); scrollTo(0, 0); }; };   // (2026-12-29) was show('dk'), the list drawer above: the button did nothing
+      $('#msOut [data-mtgo]').onclick = () => { const on = document.body.dataset.tab === 'enter'; MSS.tab = on && !isFD(S) ? 'enter' : 'dk'; if (isFD(S)) MSS.src = 'mine'; else if (!on) document.body.dataset.tab = 'dk'; msRender(); scrollTo(0, 0); }; };   // (2026-12-29) was show('dk'), the list drawer above: the button did nothing
     show();
     $('#msGo').onclick = async () => { const st = $('#msSt'); st.className = 'status'; st.textContent = 'Loading the optimizer…';
       try { const g = await glpk(); MSS.mine = await msBuild(g, P, R, { n: +$('#msN').value || 20, uniq: +$('#msU').value || 2, xp: +$('#msX').value || 100, q: msQ, out: MSS.out, lock: MSS.lock, cpt: MSS.cpt }, st); show(); }
@@ -1780,7 +1824,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const H = hotCalls(), nba = slateSport(D.slate) === 'NBA', sd = slateKind(D.slate) === 'Showdown';
     return propCard('70%+ calls', 'chance', H.slice(0, limit || 8).map(x => ({ name: x.p.name, sub: x.lab + ' · ' + (x.p.team || ''), val: pct0(x.v), bar: x.v })), {
       hot: true, empty: `No call reaches 70% on this ${sd ? 'game' : 'slate'}.`,
-      foot: nba ? 'Double- and triple-double chances from FORGE\'s NBA model (FanDuel lines, 20,000 simulated nights; v0, unproven). Not graded yet.' : 'The sportsbooks\' own chances with the bookmaker\'s margin removed.' });
+      foot: nba ? 'Double- and triple-double chances from FORGE\'s NBA model (sportsbook lines, 20,000 simulated nights; v0, unproven). Not graded yet.' : 'The sportsbooks\' own chances with the bookmaker\'s margin removed.' });
   }
   function leadFoot(key, scope) { const L = (D.leaders || {})[key]; if (!L || !L.length || L[0].p_lead == null || L[0].p_lead >= 0.999) return ''; const r = L[0]; return `Most likely to lead ${scope}: ${esc(r.name || r.team)} ${pct0(r.p_lead)}`; }
   function renderPropCards() {
@@ -1793,10 +1837,10 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
       const pra = p => (p.pts == null || p.reb == null || p.ast == null) ? null : p.pts + p.reb + p.ast;
       const praC = propCard('Points + rebounds + assists', 'PRA', top(null, pra).map(p => ({ name: p.name, sub: pSub(p), val: fmt(pra(p)), ctx: `${fmt(p.pts)} · ${fmt(p.reb)} · ${fmt(p.ast)}` })), { foot: leadFoot('pra', scope) });
       const sb = p => (p.stl == null && p.blk == null) ? null : (p.stl || 0) + (p.blk || 0);
-      const sbC = propCard('Steals + blocks', 'STL+BLK', top(null, sb).map(p => ({ name: p.name, sub: pSub(p), val: fmt(sb(p)) })), { empty: 'FanDuel has not posted steals or blocks lines tonight, so FORGE has no number for them.' });
+      const sbC = propCard('Steals + blocks', 'STL+BLK', top(null, sb).map(p => ({ name: p.name, sub: pSub(p), val: fmt(sb(p)) })), { empty: 'The sportsbook has not posted steals or blocks lines tonight, so FORGE has no number for them.' });
       el.innerHTML = hasStats ? [dk, hotCard(), praC, st('Points', 'PTS', 'pts', 'pts'), st('Rebounds', 'REB', 'reb', 'reb'), st('Assists', 'AST', 'ast', 'ast'), st('Made threes', '3PM', 'tpm', 'tpm'), sbC].join('')
         : dk + `<section class="prop"><div class="prop-h"><h3>Stat props</h3><span>${kind}</span></div><p class="empty">This ${kind} slate carries projections only. The stat categories (points, rebounds, assists, 70%+ calls) are on the Classic slate for the same night.</p></section>`;
-      $('#propsLede').textContent = 'FORGE\'s NBA numbers for tonight, one category at a time: the average each player projects for in FORGE\'s model, with FanDuel\'s posted line underneath. Research, not picks.';
+      $('#propsLede').textContent = 'FORGE\'s NBA numbers for tonight, one category at a time: the average each player projects for in FORGE\'s model, with the sportsbook\'s posted line underneath. Research, not picks.';
     } else {
       const L = D.leaders || {}, byP = Object.fromEntries((D.players || []).map(p => [p.name, p]));
       const lc = (title, unit, k) => { const R = (L[k] || []).filter(r => !isOutP(byP[r.name])).slice().sort((a, b) => b.mean - a.mean).slice(0, 5);
@@ -1849,14 +1893,14 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
   function simsReady() {
     const ok = D && D.simpack && slateKind(D.slate) === 'Showdown' && slateSport(D.slate) !== 'NBA'; $('#simRun').disabled = !ok;
     if (!ok) return; const n = (builder.result || []).length;
-    if (!$('#simOut').innerHTML) $('#simStatus').textContent = n ? `${n} Builder lineup${n > 1 ? 's' : ''} ready. Press Simulate my lineups.` : 'Run the experimental optimizer in Lab, then simulate those lineups here.' + (D.owner ? ' Signed in as owner: with no Builder lineups, FORGE\'s own set is simulated.' : '');
+    if (!$('#simOut').innerHTML) $('#simStatus').textContent = n ? `${n} Builder lineup${n > 1 ? 's' : ''} ready. Press Simulate my lineups.` : 'Build lineups under Build my own first, then simulate them here.' + (D.owner ? ' Signed in as owner: with no Builder lineups, FORGE\'s own set is simulated.' : '');
   }
   $('#simRun').addEventListener('click', runSims);
   async function runSims() {
     const st = $('#simStatus'), out = $('#simOut'); if (!(D && D.simpack)) return;
     let L = (builder.result || []).filter(l => l.cpt), src = 'Your Builder lineups';
     if (!L.length) { const B = D.builds || {}, fk = Object.keys(B).find(k => /^(Entered|FORGE build)/.test(k)); if (fk && (B[fk] || []).some(l => l.cpt)) { const seen = new Set(); L = B[fk].filter(l => { if (!l.cpt) return false; const k = l.cpt + '|' + [...l.flex].sort().join(); if (seen.has(k)) return false; seen.add(k); return true; }); src = setLabel(fk); } }
-    if (!L.length) { st.className = 'status'; st.textContent = 'No lineups yet: build them on the Build tab, then simulate them here.'; out.innerHTML = ''; return; }
+    if (!L.length) { st.className = 'status'; st.textContent = 'No lineups yet: build them under Build my own, then simulate them here.'; out.innerHTML = ''; return; }
     const P = D.players, pkb = Object.fromEntries(D.simpack.names.map((nm, k) => [nm, D.simpack.base[k]]));
     const proj = P.map(p => { const v = builder.proj[p.name] ?? p.proj; return (v === p.proj && pkb[p.name] != null && Math.abs(pkb[p.name] - v) < 0.006) ? pkb[p.name] : v; }); ownLean(P, proj);
     const pos = P.map(p => p.pos), tl = [...new Set(P.map(p => p.team))], tm = P.map(p => tl.indexOf(p.team)), enc = a => a.reduce((c, x, k) => c | (x << (5 * k)), 0);
@@ -3397,7 +3441,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const sl = (IDX || []).find(x => x.id === D.slate.id) || {}, lockT = sl.kickoff_utc || D.slate.kickoff_utc, locked = lockT && new Date(lockT) <= new Date();
     let nLast = null; try { nLast = +localStorage.getItem('forge_be_n') || null; } catch (e) {}
     const nDef = BE.n || nLast || 20;
-    box.innerHTML = `<p class="beslate"><b>${esc(FMT_LABEL(kind))}</b> · ${esc(String(D.slate.label || D.slate.game || D.slate.id).replace(/ · \d+:\d\d [AP]M$/, ''))}${lockT ? ` · ${locked ? 'locked' : 'locks'} ${etTime(lockT)}` : ''}</p>
+    box.innerHTML = `<p class="beslate"><b>${esc(FMT_LABEL(kind))}</b> · ${esc(String(D.slate.label || D.slate.game || D.slate.id).replace(/ · \d+:\d\d [AP]M$/, ''))}${lockT ? ` · ${locked ? 'locked' : 'locks'} ${etTime(lockT)}` : ''}</p><div id="beFinal" role="status"></div>
       ${kind !== 'classic' && ACCT.me ? `<div class="bestyle" style="margin:0 0 14px"><p style="margin:0 0 6px;font-weight:600" id="beStyleL">Which lineups?</p><div class="seg" id="beStyle" role="group" aria-labelledby="beStyleL"><button type="button" data-s="">FORGE's lineups</button><button type="button" data-s="own">Same but different</button></div><p class="note" id="beStyleN"></p></div>` : ''}
       <div class="begorow"><label for="beN">How many lineups? <small>1 to 150</small></label><input id="beN" type="number" inputmode="numeric" min="1" max="150" value="${nDef}">
       <span class="bequick">${[1, 5, 20, 40, 150].map(x => `<button type="button" class="btn small" data-n="${x}">${x}</button>`).join('')}</span>
@@ -3406,7 +3450,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     $$('.bequick [data-n]', box).forEach(b => b.onclick = () => { $('#beN').value = b.dataset.n; });
     const styleUI = () => { const v = beStyle(); $$('#beStyle button', box).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === v))); const n = $('#beStyleN'); if (n) n.textContent = v ? 'The same method FORGE uses, with each projection nudged a little just for you. You get your own set, and it stays yours for this slate. This choice is remembered on this device.' : 'The main set. Everyone who picks this gets the same lineups in the same order.'; };
     $$('#beStyle button', box).forEach(b => b.onclick = () => { try { localStorage.setItem('forge_be_style', b.dataset.s); } catch (e) {} BE.style = b.dataset.s; styleUI(); }); styleUI();
-    renderDkBanner();
+    renderDkBanner(); finalBE();
     $('#beGo').onclick = forgeLineups;
     if (!BE.req && !BE.build) { try { BE.req = sessionStorage.getItem('forge_be_req_' + D.slate.id); } catch (e) {} }
     if (BE.build) showBuild(); else if (BE.req) { lockGo(true); pollReq(); }
@@ -4064,7 +4108,7 @@ function builtET(u) {   // '2026-10-28 23:39 UTC' -> 'Wed 7:39 PM ET' (always Ea
     const games = [...new Set(P.map(p => p.game))].sort(); $('#nbaGame').innerHTML = '<option value="">All games</option>' + games.map(g => { const gl = (data.game_lines || {})[g]; return `<option value="${g}">${g}${gl && gl.total ? ' · total ' + gl.total + ', home ' + (gl.home_spread > 0 ? '+' : '') + gl.home_spread : ''}</option>`; }).join('');
     $('#nbaSearch').oninput = renderNBATable; $('#nbaGame').onchange = renderNBATable;
     $$('#nbaTable th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; NB.dir = NB.sort === k ? -NB.dir : -1; NB.sort = k; renderNBATable(); });
-    renderNBATable(); try { nbaTeams(); rangeChart('#nbaRangeBox', '#nbaRange', 40); NSIM = null; $('#nbaSimOut').innerHTML = ''; $('#nbaSimStatus').textContent = data.simnba ? 'Run the experimental optimizer in Lab, then simulate those lineups here.' : 'No simulation for this slate yet.'; } catch (e) { console.error(e); }
+    renderNBATable(); try { nbaTeams(); rangeChart('#nbaRangeBox', '#nbaRange', 40); NSIM = null; $('#nbaSimOut').innerHTML = ''; $('#nbaSimStatus').textContent = data.simnba ? 'Build lineups under Build my own first, then simulate them here.' : 'No simulation for this slate yet.'; } catch (e) { console.error(e); }
     $('#nbaBGame').innerHTML = $('#nbaGame').innerHTML; $('#nbaBSearch').value = ''; renderNBABuild();
     $('#nbaVaryBox').hidden = !(VARY_S && s.kind === 'nba_classic') || !!data.owner;   // (2026-11-04 A10) owner builds are exact (no jitter); friends keep the variety
     { const la = $('#nbaLsAll'); if (la) { if (data.owner) la.checked = false; la.closest('label').hidden = !!data.owner; } }   // owner late swap = replace OUT players only (re-optimize untested; 10/31 cost)
